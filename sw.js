@@ -1,4 +1,4 @@
-const C='jdb-v17';
+const C='jdb-v18';
 const CORE=['index.html','import.js','manifest.webmanifest'];
 const F=[...CORE,'icon-192.png','icon-512.png','xlsx.full.min.js','sc-depart.png','sc-event.png','sc-fin.png'];
 const BASE=self.registration.scope;
