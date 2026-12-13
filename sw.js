@@ -1,4 +1,4 @@
-const C='jdb-v15';
+const C='jdb-v16';
 const F=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','import.js','xlsx.full.min.js','sc-depart.png','sc-event.png','sc-fin.png'];
 // installation : contourne les caches (navigateur et serveur) grâce à un paramètre de version
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(u=>fetch(new Request(u+(u.includes('?')?'&':'?')+'v='+C+'-'+Date.now(),{cache:'reload'})).then(r=>{if(r.ok)return c.put(u==='./'?'./':u,r)}).catch(()=>{})))).then(()=>self.skipWaiting()))});

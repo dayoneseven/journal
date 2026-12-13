@@ -556,14 +556,17 @@ function vPlus(){
 function importPack(o){
   const d=$('#dlg');const n=(k)=>(o[k]||[]).length;
   d.innerHTML=`<h3 style="margin-top:0">Pack reçu</h3><p><strong>${esc(o.titre||'Pack')}</strong>${o.maj?' · '+esc(o.maj):''}</p>
-  <ul class="mut">${n('cartes')?`<li>${n('cartes')} carte(s) de tournées</li>`:''}${n('tournees')?`<li>${n('tournees')} tournée(s) à ajouter</li>`:''}${n('modeles')?`<li>${n('modeles')} modèle(s) de fiche de patrouille</li>`:''}${o.regles?'<li>règles d\'astreinte de l\'équipe</li>':''}${o.fi?'<li>options de la fiche d\'intervention</li>':''}</ul>
+  <ul class="mut">${n('cartes')?`<li>${n('cartes')} carte(s) de tournées</li>`:''}${n('tournees')?`<li>${n('tournees')} tournée(s) à ajouter</li>`:''}${n('modeles')?`<li>${n('modeles')} modèle(s) de fiche de patrouille</li>`:''}${o.regles?'<li>règles d\'astreinte de l\'équipe</li>':''}${o.fi?'<li>options de la fiche d\'intervention</li>':''}${o.planning?`<li>planning d'équipe : ${esc(o.planning.titre||'')} (${(o.planning.personnes||[]).length} agents)</li>`:''}${(o.annuaire||[]).length?`<li>${o.annuaire.length} numéros pour l'annuaire</li>`:''}</ul>
   ${P?`<p class="mut">Il remplace le pack actuel (${esc(P.titre||'')}${P.maj?' · '+esc(P.maj):''}).</p>`:''}
   <p class="mut">Il reste uniquement dans ce téléphone.</p>
   <div class="row"><button id="pkc">Annuler</button><button class="p" id="pko">Importer</button></div>`;
   $('#pkc').onclick=()=>d.close();
-  $('#pko').onclick=()=>{const old=P;P=o;if(!packSave()){P=old;return}d.close();
+  $('#pko').onclick=()=>{const old=P;const {planning,annuaire,...pack}=o;P=pack;if(!packSave()){P=old;return}d.close();
+    if(planning&&planning.jours){const oldp=S.crd;S.crd=planning;crdContacts(oldp);crdApply()}
+    if(annuaire&&annuaire.length){S.contacts=S.contacts||{};annuaire.forEach(c=>{if(c&&c.nom&&c.tel)S.contacts[nrm(c.nom)]={nom:c.nom,tel:c.tel,src:'pack'}})}
+    if((pack.tournees||[]).length)presetPack();save();
     const manquantes=(o.tournees||[]).filter(t=>!S.circuits.some(c=>c.nom===t.nom)).length;
-    render();toast('✔ Pack importé'+(manquantes?' — ajoute ses tournées dans l\'onglet Tournées':''),'#1f9d55')};
+    render();toast('✔ Pack importé'+(planning?' · planning ajouté':'')+((pack.tournees||[]).length?' · tournées ajoutées':''),'#1f9d55')};
   d.showModal();
 }
 function presetPack(){
