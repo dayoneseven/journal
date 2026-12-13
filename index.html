@@ -407,7 +407,7 @@ function crdApply(){
   const me=crdMoi();if(!me)return 0;let n=0;
   Object.entries(S.crd.jours).forEach(([ds,row])=>{const c=row[me.nom];if(!c)return;const b=crdBinome(me.nom);const inf=[S.crd.titre||'Planning d\'équipe'];
     if(b&&row[b.nom]===c)inf.push('Binôme : '+b.complet);const ri=crdRI(ds);if(ri)inf.push('RI : '+ri);
-    S.planning.push({id:uid(),date:ds,type:crdLabel(c),hd:'',hf:'',note:'',infos:inf,src:'crd'});n++});
+    S.planning.push({id:uid(),date:ds,code:c,type:crdLabel(c),hd:'',hf:'',note:'',infos:inf,src:'crd'});n++});
   return n;
 }
 function crdContacts(old){
@@ -415,7 +415,7 @@ function crdContacts(old){
   // retire les fiches venant de l'ancien planning d'équipe et celles qui portent le même numéro qu'un agent de ce planning
   Object.keys(C).forEach(k=>{const c=C[k];if(c.src==='crd'||tels.has(c.tel))delete C[k]});
   if(old)(old.personnes||[]).forEach(p=>{const k=nrm(p.complet);if(C[k]&&C[k].tel===p.tel)delete C[k]});
-  (S.crd.personnes||[]).forEach(p=>{C[nrm(p.complet)]={nom:p.complet,tel:p.tel,src:'crd'}});
+  (S.crd.personnes||[]).forEach(p=>{if(p.tel)C[nrm(p.complet)]={nom:p.complet,tel:p.tel,src:'crd'}});
 }
 function importCRD(o){
   const d=$('#dlg'),nj=Object.keys(o.jours||{}).length,dates=Object.keys(o.jours||{}).sort();
@@ -464,8 +464,8 @@ function ferie(ds){const y=+ds.slice(0,4),md=ds.slice(5),P=paques(y);
   const F={'01-01':'Jour de l\'an','05-01':'Fête du travail','05-08':'Victoire 1945','07-14':'Fête nationale','08-15':'Assomption','11-01':'Toussaint','11-11':'Armistice','12-25':'Noël'};
   if(F[md])return F[md];if(ds===addDays(P,1))return 'Lundi de Pâques';if(ds===addDays(P,39))return 'Ascension';if(ds===addDays(P,50))return 'Lundi de Pentecôte';return ''}
 function weOuFerie(ds){const g=new Date(ds+'T12:00').getDay();return g===0||g===6||!!ferie(ds)}
-function astInfo(ds,type){
-  const L=[],RG=pk('regles',{}),J=(RG.journee||[]).filter(x=>new RegExp(x.motif,'i').test(type||''));
+function astInfo(ds,type,code){
+  const L=[],RG=pk('regles',{}),J=(RG.journee||[]).filter(x=>{try{return (code&&x.motif.toUpperCase()===String(code).toUpperCase())||new RegExp(x.motif,'i').test(type||'')}catch(e){return false}});
   J.forEach(x=>L.push('🕓 '+x.texte));
   if(RG.weFin&&(J.length||/astreinte/i.test(type||''))&&weOuFerie(ds)){const n=addDays(ds,1),jn=new Date(n+'T12:00');const f=ferie(ds);
     L.push('🕓 '+(f?f+' — ':'')+'astreinte jusqu\'au '+JRS[jn.getDay()].toLowerCase()+' '+fD(jn)+' '+RG.weFin+(weOuFerie(n)?'':' (reprise du travail)'))}
@@ -502,7 +502,7 @@ function vPlanning(){
   const auj=all.filter(enCours),fut=all.filter(p=>p.date>td),past=all.filter(p=>(p.date2||p.date)<td).reverse();
   const group=list=>{const by={};list.forEach(p=>(by[p.date]=by[p.date]||[]).push(p));return Object.entries(by)};
   const ent=p=>`<div class="li"><div class="row"><div style="flex:1"><strong style="font-size:17px">${esc(p.type)}</strong>${p.date2&&p.date2!==p.date?' <span class="mut">jusqu\'au '+fD(p.date2+'T12:00')+'</span>':''} ${p.hd||p.hf?'<span class="mut">'+esc(p.hd||'')+'–'+esc(p.hf||'')+'</span>':''}
-    ${astInfo(p.date,p.type).map(i=>`<div style="color:var(--acc);font-weight:600;font-size:14px">${esc(i)}</div>`).join('')}${(p.infos||[]).map(i=>`<div class="mut" style="color:var(--ink);opacity:.85">${infoHtml(i)}</div>`).join('')}${p.note?'<div class="mut">'+esc(p.note)+'</div>':''}</div><button class="s" data-pe="${p.id}">Modifier</button></div></div>`;
+    ${astInfo(p.date,p.type,p.code).map(i=>`<div style="color:var(--acc);font-weight:600;font-size:14px">${esc(i)}</div>`).join('')}${(p.infos||[]).map(i=>`<div class="mut" style="color:var(--ink);opacity:.85">${infoHtml(i)}</div>`).join('')}${p.note?'<div class="mut">'+esc(p.note)+'</div>':''}</div><button class="s" data-pe="${p.id}">Modifier</button></div></div>`;
   const day=([d,l])=>{const dt=new Date(d+'T12:00');return `<div class="card"><div style="font-size:17px;font-weight:700">${JRS[dt.getDay()]} ${fD(dt)}${ferie(d)?' · <span style="color:var(--acc)">'+esc(ferie(d))+'</span>':''}</div>${l.map(ent).join('')}${rosterHtml(d)}</div>`};
   const act=S.astreintes.find(a=>!a.fin);
   const h=now.getHours(),salut=h<5||h>=18?'Bonsoir':'Bonjour';
@@ -546,6 +546,7 @@ function vPlus(){
   ${it('xann','☎️','Annuaire','Numéros récupérés dans les plannings')}
   ${it('xpack','🔒','Mon pack d\'équipe',P?esc((P.titre||'Pack')+(P.maj?' · '+P.maj:'')):'Fichier privé : cartes, modèles, règles de ton équipe')}
   ${it('xexp','⇩','Export & sauvegarde','Journal .TXT, tracés GPX, sauvegarde complète')}
+  <a href="editeur.html" style="display:flex;gap:12px;align-items:center;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;color:var(--ink);text-decoration:none;min-height:44px"><span style="font-size:24px;width:32px;text-align:center">🧑‍✈️</span><span style="flex:1"><strong>Espace chef d'équipe</strong><br><span class="mut">Préparer et envoyer le fichier de l'équipe (agents, numéros, planning)</span></span><span>›</span></a>
   <input type="file" id="xpf" accept=".txt,.json,text/plain,application/json" hidden>
   ${it('xtuto','?','Tuto','Comment utiliser l\'appli, pas à pas')}
   <p class="mut" style="text-align:center;margin-top:16px">Journal de bord · routes<br>Tes données restent dans ce téléphone : pas de compte, pas de serveur.</p>`;
@@ -624,7 +625,7 @@ function buildTxt(from,to,inc){
   L.push('JOURNAL DE BORD — SERVICE ROUTES'+(moiNom()?' — '+moiNom():''),'Exporté le '+fDH(Date.now()),'Période : '+(from<=0?'tout':fD(from)+' au '+fD(to)),'');
   if(inc.pl){L.push(line,'PLANNING',line);
     const pl=S.planning.filter(p=>inR(new Date(p.date+'T12:00').getTime())).sort((a,b)=>(a.date+a.hd).localeCompare(b.date+b.hd));
-    pl.forEach(p=>{L.push(fD(p.date+'T12:00')+(p.date2&&p.date2!==p.date?' au '+fD(p.date2+'T12:00'):'')+(p.hd||p.hf?'  '+(p.hd||'?')+'-'+(p.hf||'?'):'')+'  '+p.type+(p.note?'  ('+p.note+')':''));astInfo(p.date,p.type).concat(p.infos||[]).forEach(i=>L.push('      '+i));
+    pl.forEach(p=>{L.push(fD(p.date+'T12:00')+(p.date2&&p.date2!==p.date?' au '+fD(p.date2+'T12:00'):'')+(p.hd||p.hf?'  '+(p.hd||'?')+'-'+(p.hf||'?'):'')+'  '+p.type+(p.note?'  ('+p.note+')':''));astInfo(p.date,p.type,p.code).concat(p.infos||[]).forEach(i=>L.push('      '+i));
       const R=rosterJour(p.date).mine;if(R.length&&!pl.slice(pl.indexOf(p)+1).some(x=>x.date===p.date))L.push('      D\'astreinte ce jour : '+R.map(([r,ns])=>r+' : '+ns.join(', ')).join(' | '))});
     if(!pl.length)L.push('(rien)');L.push('')}
   if(inc.as){L.push(line,"SORTIES D'ASTREINTE",line);
@@ -964,7 +965,7 @@ S.equipe=S.equipe||[];S.jours=S.jours||{};let eqDate=null,eqQ='';
 const JR3=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
 function vEquipe(){
   const v=$('#view'),td=today();
-  const crdT=[];if(S.crd){const T=(S.crd.titre||'Planning d\'équipe').split('—')[0].trim();Object.entries(S.crd.jours).forEach(([ds,row])=>S.crd.personnes.forEach(p=>{const c=row[p.nom];if(c)crdT.push({date:ds,qui:p.complet,type:T+' — '+crdLabel(c),infos:[T,p.centre||'']})}))}
+  const crdT=[];if(S.crd){const T=(S.crd.titre||'Planning d\'équipe').split('—')[0].trim();Object.entries(S.crd.jours).forEach(([ds,row])=>S.crd.personnes.forEach(p=>{const c=row[p.nom];if(c)crdT.push({date:ds,code:c,qui:p.complet,type:T+' — '+crdLabel(c),infos:[T,p.centre||'']})}))}
   const ALL=S.equipe.concat(crdT);
   const dates=[...new Set(ALL.map(t=>t.date))].sort();
   if(!dates.length){v.innerHTML=`<h2>Équipe</h2><div class="card"><p style="margin-top:0">Ici tu verras qui fait quoi chaque jour : astreinte, RI, agents mobilisables avec leur véhicule et la patrouille, activités du planning hebdo.</p><p class="mut">Importe un planning Excel (onglet Planning, ou « Partager → Journal » depuis WhatsApp / mail) pour remplir cet onglet.</p><button class="p" id="gopl" style="width:100%">Aller au Planning</button></div>`;$('#gopl').onclick=()=>go('planning');return}
@@ -977,7 +978,7 @@ function vEquipe(){
   const G=Object.entries(groups).sort((a,b)=>ord(a[0])-ord(b[0])||a[0].localeCompare(b[0]));
   const person=t=>{const tel=telOf(fullName(t.qui))||telOf(t.qui);const mine=isMe(t.qui);
     return `<div class="li"${mine?' style="background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:10px;padding-inline:8px"':''}><div class="row"><div style="flex:1"><strong>${esc(fullName(t.qui))}</strong>${mine?' <span class="tag" style="background:var(--acc);color:#fff">toi</span>':''}
-    ${astInfo(t.date,t.type).map(i=>`<div style="color:var(--acc);font-weight:600;font-size:13px">${esc(i)}</div>`).join('')}<div class="mut">${t.infos.slice(1).map(esc).join(' · ')||esc(t.infos[0]||'')}</div></div>${tel?telLink(tel)+` <a href="${waUrl(tel)}" target="_blank" rel="noopener" aria-label="WhatsApp" style="color:#25d366;flex:none;padding:6px">${WA_ICON}</a>`:''}</div></div>`};
+    ${astInfo(t.date,t.type,t.code).map(i=>`<div style="color:var(--acc);font-weight:600;font-size:13px">${esc(i)}</div>`).join('')}<div class="mut">${t.infos.slice(1).map(esc).join(' · ')||esc(t.infos[0]||'')}</div></div>${tel?telLink(tel)+` <a href="${waUrl(tel)}" target="_blank" rel="noopener" aria-label="WhatsApp" style="color:#25d366;flex:none;padding:6px">${WA_ICON}</a>`:''}</div></div>`};
   v.innerHTML=`<h2>Équipe</h2>
   <div class="scroll" style="display:flex;gap:6px;padding-bottom:6px;scroll-snap-type:x mandatory" id="eqd">${dates.map(d=>{const dt=new Date(d+'T12:00');return `<button class="s${d===eqDate?' p':''}" data-d="${d}" style="flex:none;scroll-snap-align:center;min-width:64px;line-height:1.15">${JR3[dt.getDay()]}<br>${p2(dt.getDate())}/${p2(dt.getMonth()+1)}${d===td?' •':''}</button>`}).join('')}</div>
   <div class="card"><strong>${JRS[new Date(eqDate+'T12:00').getDay()]} ${fD(eqDate+'T12:00')}${ferie(eqDate)?' · '+esc(ferie(eqDate)):''}</strong>${rosterHtml(eqDate)||'<div class="mut">Pas d\'astreinte connue ce jour.</div>'}</div>

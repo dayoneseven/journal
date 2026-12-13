@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16191c">
+<title>Espace chef d'équipe — Journal de bord</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#121416);--card:light-dark(#fff,#1d2125);--ink:light-dark(#111518,#eef1f3);--mut:light-dark(#5b646c,#9aa4ad);--line:light-dark(#d6dce1,#2e343a);--acc:#ff5a00;--ok:#1f9d55;--bad:#d62828}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Roboto,sans-serif;overflow-x:clip}
+header{background:#16191c;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 0}
+header h1{font-size:19px;margin:0 0 2px}header p{margin:0 0 10px;font-size:13px;opacity:.75}
+nav{display:flex;gap:2px;overflow-x:auto}nav button{flex:none;background:none;color:#aab3bb;border:0;border-bottom:3px solid transparent;padding:10px 12px;font:600 15px system-ui;cursor:pointer}nav button.on{color:#fff;border-color:var(--acc)}
+main{padding:14px;max-width:1300px;margin:auto}
+h2{font-size:21px;margin:4px 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:10px;min-height:44px;padding:8px 14px;background:var(--line);color:var(--ink);cursor:pointer}
+button.p{background:var(--acc);color:#fff}button.ok{background:var(--ok);color:#fff}button.bad{background:var(--bad);color:#fff}button.s{min-height:36px;padding:4px 10px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:90px}
+label{font-size:14px;color:var(--mut);display:block;margin:8px 0 4px}
+.mut{color:var(--mut);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse}
+.tbl td,.tbl th{padding:4px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+.tbl input{padding:6px 8px;font-size:15px}
+.grid td.c{width:34px;min-width:34px;height:32px;text-align:center;font:700 11px system-ui;border:1px solid var(--bg);cursor:pointer;user-select:none}
+.grid th{font-size:11px;padding:3px 0;min-width:34px}
+.grid .nm{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;padding:3px 8px;font-size:13px;white-space:nowrap}
+.pal{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;z-index:3;background:var(--card);padding:8px 0}
+.pal button{min-height:40px;border:3px solid transparent}.pal button.on{border-color:var(--ink)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--line)}
+.warn{background:light-dark(#fff4e5,#3a2a12);border:1px solid #f0b46a;border-radius:10px;padding:10px;margin:8px 0}
+#toast{position:fixed;left:12px;right:12px;bottom:16px;z-index:9;text-align:center}
+#toast div{display:inline-block;background:#16191c;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;box-shadow:0 6px 20px #0006}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Espace chef d'équipe</h1>
+ <p>Prépare le fichier de ton équipe (agents, numéros, planning, tournées). Tout reste sur cet appareil jusqu'à ce que tu l'envoies.</p>
+ <nav id="nav"><button data-v="equipe">1. Équipe</button><button data-v="planning">2. Planning</button><button data-v="codes">3. Codes &amp; règles</button><button data-v="tournees">4. Tournées &amp; fiches</button><button data-v="envoyer">5. Envoyer</button></nav>
+</header>
+<main id="view"></main>
+<div id="toast"></div>
+<input type="file" id="fopen" accept=".txt,.json,text/plain,application/json" hidden>
+<script>
+{
+const KEY='jdb_editeur';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const today=()=>ymd(new Date());
+const fD=ds=>{const d=new Date(ds+'T12:00');return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()};
+const nrm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim().toUpperCase();
+function toast(t){const d=$('#toast');d.innerHTML='<div></div>';d.firstChild.textContent=t;clearTimeout(toast.t);toast.t=setTimeout(()=>d.innerHTML='',3000)}
+function telFmt(v){const s=String(v||'').replace(/[^\d+]/g,'');const d=s.startsWith('+33')?'0'+s.slice(3):s;return /^0\d{9}$/.test(d)?d.replace(/(\d\d)(?=\d)/g,'$1 '):String(v||'').trim()}
+
+/* ---------- données ---------- */
+const CODES_DEF=[
+ {c:'AST',l:'Astreinte',bg:'#2a6fdb',fg:'#ffffff',ast:"Agent d'astreinte"},
+ {c:'R',l:'Renfort',bg:'#4b2a7a',fg:'#ffffff',ast:''},
+ {c:'PM',l:'Patrouille du matin',bg:'#3f9a4a',fg:'#ffffff',ast:'Patrouille du matin'},
+ {c:'RTT',l:'RTT',bg:'#f2e600',fg:'#111111',ast:''},
+ {c:'CA',l:'Congé',bg:'#e9edf0',fg:'#111111',ast:''},
+ {c:'F',l:'Formation',bg:'#ff8a3d',fg:'#111111',ast:''},
+ {c:'M',l:'Maladie',bg:'#777777',fg:'#ffffff',ast:''},
+ {c:'TP',l:'Temps partiel',bg:'#d62828',fg:'#ffffff',ast:''}];
+function neuf(){return{titre:'',maj:today(),agents:[],jours:{},ri:[],codes:CODES_DEF.map(x=>({...x})),regles:{journee:[],weFin:''},cartes:[],tournees:[],modeles:[],fi:{options:{}},extra:{}}}
+let E;try{E=JSON.parse(localStorage.getItem(KEY))}catch(e){E=null}
+if(!E)E=neuf();
+function save(){E.maj=today();try{localStorage.setItem(KEY,JSON.stringify(E))}catch(e){toast('Mémoire pleine : retire une carte ou exporte le fichier')}}
+const code=c=>E.codes.find(x=>x.c===c);
+const cle=a=>a.nom;
+const complet=a=>a.complet||(a.nom+(a.prenom?' '+a.prenom:'')).trim();
+
+/* ---------- jours fériés ---------- */
+function addDays(ds,n){const d=new Date(ds+'T12:00');d.setDate(d.getDate()+n);return ymd(d)}
+function paques(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return y+'-'+p2(mo)+'-'+p2(da)}
+function ferie(ds){const y=+ds.slice(0,4),md=ds.slice(5),P=paques(y);if(['01-01','05-01','05-08','07-14','08-15','11-01','11-11','12-25'].includes(md))return true;return [1,39,50].some(n=>addDays(P,n)===ds)}
+const we=ds=>{const g=new Date(ds+'T12:00').getDay();return g===0||g===6||ferie(ds)};
+const lundi=ds=>{const d=new Date(ds+'T12:00');const g=(d.getDay()+6)%7;d.setDate(d.getDate()-g);return ymd(d)};
+
+/* ---------- navigation ---------- */
+let cur='equipe';
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b){cur=b.dataset.v;render();scrollTo(0,0)}};
+function render(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur));({equipe:vEquipe,planning:vPlanning,codes:vCodes,tournees:vTournees,envoyer:vEnvoyer})[cur]()}
+
+/* ---------- 1. ÉQUIPE ---------- */
+function vEquipe(){
+  const v=$('#view');
+  v.innerHTML=`<h2>Équipe</h2>
+  <div class="card"><label for="ti" style="margin-top:0">Nom de l'équipe / du planning</label><input id="ti" value="${esc(E.titre)}" placeholder="ex. Centre d'exploitation de … — hiver 2026-2027">
+  <div class="row" style="margin-top:10px"><button id="ouvrir">Ouvrir un fichier existant</button><button id="nouveau" class="bad">Tout effacer</button></div>
+  <p class="mut" style="margin-bottom:0">« Ouvrir » reprend un fichier d'équipe déjà envoyé (pack ou planning) pour le modifier.</p></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><strong>Agents (${E.agents.length})</strong><span class="mut">Les agents se suivent par binômes : 1-2, 3-4…</span></div>
+  <div class="scroll"><table class="tbl" style="width:100%;margin-top:6px"><thead><tr><th>NOM (comme dans le planning)</th><th>Prénom</th><th>Nom complet</th><th>Centre / secteur</th><th>Téléphone</th><th></th></tr></thead>
+  <tbody>${E.agents.map((a,i)=>`<tr data-i="${i}"><td><input data-k="nom" value="${esc(a.nom)}" style="min-width:110px"></td><td><input data-k="prenom" value="${esc(a.prenom)}" style="min-width:100px"></td><td><input data-k="complet" value="${esc(a.complet||'')}" placeholder="${esc(complet(a))}" style="min-width:150px"></td><td><input data-k="centre" value="${esc(a.centre)}" style="min-width:80px"></td><td><input data-k="tel" value="${esc(a.tel)}" inputmode="tel" style="min-width:130px"></td>
+  <td style="white-space:nowrap"><button class="s" data-up="${i}" aria-label="Monter">↑</button><button class="s" data-dn="${i}" aria-label="Descendre">↓</button><button class="s" data-del="${i}" aria-label="Supprimer">✕</button></td></tr>`).join('')}</tbody></table></div>
+  <button class="p" id="add" style="margin-top:8px">+ Ajouter un agent</button></div>
+  <div class="card"><strong>Coller une liste depuis Excel</strong><p class="mut">Une ligne par agent, colonnes séparées par des tabulations (copier-coller depuis Excel) ou des points-virgules : <em>NOM ; Prénom ; Centre ; Téléphone</em>.</p>
+  <textarea id="paste" placeholder="DUPONT;Paul;Centre A;06 00 00 00 01"></textarea><button id="doPaste" style="margin-top:8px">Ajouter ces agents</button></div>`;
+  $('#ti').oninput=e=>{E.titre=e.target.value;save()};
+  v.querySelectorAll('tr[data-i] input').forEach(inp=>inp.onchange=()=>{const a=E.agents[+inp.closest('tr').dataset.i],k=inp.dataset.k;const old=a.nom;let val=inp.value.trim();if(k==='tel')val=telFmt(val);if(k==='nom')val=val.toUpperCase();a[k]=val;
+    if(k==='nom'&&old&&old!==val){Object.values(E.jours).forEach(j=>{if(old in j){j[val]=j[old];delete j[old]}})}save();render()});
+  v.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const a=E.agents[+b.dataset.del];if(!confirm('Retirer '+complet(a)+' et ses cases de planning ?'))return;Object.values(E.jours).forEach(j=>delete j[a.nom]);E.agents.splice(+b.dataset.del,1);save();render()});
+  const mv=(i,d)=>{const j=i+d;if(j<0||j>=E.agents.length)return;[E.agents[i],E.agents[j]]=[E.agents[j],E.agents[i]];save();render()};
+  v.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>mv(+b.dataset.up,-1));v.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>mv(+b.dataset.dn,1));
+  $('#add').onclick=()=>{E.agents.push({nom:'',prenom:'',centre:'',tel:''});save();render();const ins=v.querySelectorAll('tr[data-i] input[data-k=nom]');ins[ins.length-1].focus()};
+  $('#doPaste').onclick=()=>{let n=0;$('#paste').value.split(/\r?\n/).forEach(l=>{const c=l.split(/\t|;/).map(x=>x.trim());if(!c[0])return;const nom=c[0].toUpperCase();if(E.agents.some(a=>a.nom===nom))return;E.agents.push({nom,prenom:c[1]||'',centre:c[2]||'',tel:telFmt(c[3]||'')});n++});save();render();toast(n+' agent(s) ajouté(s)')};
+  $('#ouvrir').onclick=()=>$('#fopen').click();
+  $('#nouveau').onclick=()=>{if(confirm('Effacer tout le contenu de l\'éditeur ? (pense à exporter avant)')){E=neuf();save();render()}};
+}
+
+/* ---------- 2. PLANNING ---------- */
+let mois=null,pinceau='AST';
+function vPlanning(){
+  const v=$('#view');
+  if(!E.agents.length){v.innerHTML='<h2>Planning</h2><div class="card">Ajoute d\'abord les agents dans l\'onglet <strong>1. Équipe</strong>.</div>';return}
+  const td=today();if(!mois)mois=td.slice(0,7);
+  const [y,m]=mois.split('-').map(Number),nb=new Date(y,m,0).getDate(),days=[...Array(nb)].map((_,i)=>mois+'-'+p2(i+1));
+  const MO=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+  const mv=d=>{const x=new Date(y,m-1+d,1);mois=x.getFullYear()+'-'+p2(x.getMonth()+1);render()};
+  const semaines=[...new Set(days.map(lundi))];
+  const riDe=l=>(E.ri.find(r=>r.du===l)||{}).nom||'';
+  const cell=(a,ds)=>{const c=(E.jours[ds]||{})[a.nom]||'',k=code(c);return `<td class="c" data-a="${esc(a.nom)}" data-d="${ds}" style="${c?`background:${k?k.bg:'#ccc'};color:${k?k.fg:'#111'}`:we(ds)?'background:color-mix(in srgb,var(--ink) 8%,transparent)':''}">${esc(c)}</td>`};
+  v.innerHTML=`<h2>Planning</h2>
+  <div class="row" style="margin-bottom:8px"><button class="s" id="mp">◀</button><strong style="font-size:18px;min-width:150px;text-align:center">${MO[m-1]} ${y}</strong><button class="s" id="ms">▶</button><button class="s" id="copie">Copier la semaine précédente</button></div>
+  <div class="card" style="padding:8px 12px">
+  <div class="pal" id="pal">${E.codes.map(k=>`<button data-c="${esc(k.c)}" class="${pinceau===k.c?'on':''}" style="background:${k.bg};color:${k.fg}" title="${esc(k.l)}">${esc(k.c)} <span style="font-weight:400;font-size:12px">${esc(k.l)}</span></button>`).join('')}<button data-c="" class="${pinceau===''?'on':''}">Gomme</button></div>
+  <p class="mut" style="margin:4px 0 8px">Choisis un code, puis touche les cases (à la souris tu peux glisser pour en remplir plusieurs). Retoucher une case avec le même code l'efface.</p>
+  <div class="scroll" id="gr"><table class="grid"><thead><tr><th class="nm">Agent</th>${days.map(ds=>{const d=new Date(ds+'T12:00');return `<th style="${we(ds)?'background:color-mix(in srgb,var(--ink) 8%,transparent);':''}${ds===td?'outline:2px solid var(--acc)':''}">${'DLMMJVS'[d.getDay()]}<br>${d.getDate()}</th>`}).join('')}</tr></thead>
+  <tbody>${E.agents.map((a,i)=>`<tr${i%2===0&&i?' style="border-top:6px solid var(--card)"':''}><th class="nm">${esc(a.nom||'?')} <span class="mut" style="font-size:11px">${esc(a.centre)}</span></th>${days.map(ds=>cell(a,ds)).join('')}</tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><strong>Responsable d'intervention (RI) par semaine</strong>
+  <datalist id="dl">${[...new Set(E.ri.map(r=>r.nom).concat(E.agents.map(complet)))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  ${semaines.map(l=>`<div class="row" style="margin-top:6px"><span style="min-width:170px">Semaine du ${fD(l)}</span><input list="dl" data-ri="${l}" value="${esc(riDe(l))}" placeholder="Nom Prénom" style="flex:1;min-width:180px"></div>`).join('')}</div>`;
+  $('#mp').onclick=()=>mv(-1);$('#ms').onclick=()=>mv(1);
+  $('#pal').onclick=e=>{const b=e.target.closest('button');if(!b)return;pinceau=b.dataset.c;document.querySelectorAll('#pal button').forEach(x=>x.classList.toggle('on',x===b))};
+  const peindre=(td_,force)=>{const a=td_.dataset.a,ds=td_.dataset.d,J=E.jours[ds]=E.jours[ds]||{};
+    const val=(!force&&J[a]===pinceau)?'':pinceau;if(val)J[a]=val;else delete J[a];if(!Object.keys(J).length)delete E.jours[ds];
+    const k=code(val);td_.textContent=val;td_.style.background=val?(k?k.bg:'#ccc'):(we(ds)?'color-mix(in srgb,var(--ink) 8%,transparent)':'');td_.style.color=val&&k?k.fg:''};
+  const g=$('#gr');let drag=false,vu=new Set();
+  g.addEventListener('pointerdown',e=>{const t=e.target.closest('td.c');if(!t)return;vu=new Set([t]);peindre(t,false);if(e.pointerType==='mouse'){drag=true;e.preventDefault()}});
+  g.addEventListener('pointerover',e=>{if(!drag)return;const t=e.target.closest('td.c');if(t&&!vu.has(t)){vu.add(t);peindre(t,true)}});
+  addEventListener('pointerup',()=>{if(drag||vu.size){drag=false;vu=new Set();save()}},{once:false});
+  $('#copie').onclick=()=>{const auj=lundi(days.find(d=>d.slice(0,7)===mois&&d>=today())||days[0]);const prev=addDays(auj,-7);if(!confirm(`Copier la semaine du ${fD(prev)} sur la semaine du ${fD(auj)} ?`))return;
+    for(let i=0;i<7;i++){const s=addDays(prev,i),d=addDays(auj,i);if(E.jours[s])E.jours[d]={...E.jours[s]};else delete E.jours[d]}
+    const r=E.ri.find(x=>x.du===prev);if(r){E.ri=E.ri.filter(x=>x.du!==auj);E.ri.push({du:auj,au:addDays(auj,6),nom:r.nom})}save();render();toast('Semaine copiée')};
+  v.querySelectorAll('[data-ri]').forEach(inp=>inp.onchange=()=>{const l=inp.dataset.ri;E.ri=E.ri.filter(r=>r.du!==l);if(inp.value.trim())E.ri.push({du:l,au:addDays(l,6),nom:inp.value.trim()});E.ri.sort((a,b)=>a.du.localeCompare(b.du));save()});
+  const tdc=g.querySelector('th[style*="outline"]');if(tdc)g.scrollLeft=Math.max(0,tdc.offsetLeft-180);
+}
+
+/* ---------- 3. CODES & RÈGLES ---------- */
+function vCodes(){
+  const v=$('#view');
+  v.innerHTML=`<h2>Codes &amp; règles</h2>
+  <div class="card"><strong>Codes du planning</strong><p class="mut">« Compte comme astreinte » : l'agent apparaît dans l'encadré « D'astreinte ce jour » de l'appli, avec ce libellé.</p>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Code</th><th>Libellé</th><th>Fond</th><th>Texte</th><th>Compte comme astreinte (libellé)</th><th></th></tr></thead>
+  <tbody>${E.codes.map((k,i)=>`<tr data-i="${i}"><td><input data-k="c" value="${esc(k.c)}" style="width:70px"></td><td><input data-k="l" value="${esc(k.l)}" style="min-width:150px"></td><td><input type="color" data-k="bg" value="${esc(k.bg)}" style="width:56px;padding:2px"></td><td><input type="color" data-k="fg" value="${esc(k.fg)}" style="width:56px;padding:2px"></td><td><input data-k="ast" value="${esc(k.ast||'')}" placeholder="(non)" style="min-width:160px"></td><td><button class="s" data-del="${i}">✕</button></td></tr>`).join('')}</tbody></table></div>
+  <button class="p" id="addc" style="margin-top:8px">+ Ajouter un code</button></div>
+  <div class="card"><strong>Règles d'astreinte</strong>
+  <p class="mut">Affichées aux agents sous leurs jours concernés.</p>
+  <label for="wef">Fin de l'astreinte les week-ends et jours fériés (le lendemain à…)</label><input id="wef" value="${esc(E.regles.weFin||'')}" placeholder="ex. 8h00 (laisser vide si pas de règle)" style="max-width:300px">
+  <h3>Messages selon le code</h3>
+  ${(E.regles.journee||[]).map((r,i)=>`<div class="row" data-r="${i}" style="margin-bottom:6px"><input data-k="motif" value="${esc(r.motif)}" placeholder="Code ou mot (ex. PM)" style="max-width:150px"><input data-k="texte" value="${esc(r.texte)}" placeholder="Message affiché" style="flex:1;min-width:200px"><button class="s" data-rdel="${i}">✕</button></div>`).join('')}
+  <button id="addr">+ Ajouter un message</button><p class="mut">Exemple : code « PM » → « Patrouille du matin dès 4h, puis d'astreinte toute la journée ».</p></div>`;
+  v.querySelectorAll('tr[data-i] input').forEach(inp=>inp.onchange=()=>{const k=E.codes[+inp.closest('tr').dataset.i],f=inp.dataset.k;let val=inp.value.trim();if(f==='c'){val=val.toUpperCase();const old=k.c;if(!val)return render();Object.values(E.jours).forEach(j=>Object.keys(j).forEach(a=>{if(j[a]===old)j[a]=val}))}k[f]=val;save()});
+  v.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const k=E.codes[+b.dataset.del];const n=Object.values(E.jours).reduce((s,j)=>s+Object.values(j).filter(x=>x===k.c).length,0);if(n&&!confirm(`Le code ${k.c} est utilisé ${n} fois dans le planning. Le supprimer quand même ?`))return;E.codes.splice(+b.dataset.del,1);save();render()});
+  $('#addc').onclick=()=>{E.codes.push({c:'X'+(E.codes.length+1),l:'Nouveau code',bg:'#888888',fg:'#ffffff',ast:''});save();render()};
+  $('#wef').onchange=e=>{E.regles.weFin=e.target.value.trim();save()};
+  v.querySelectorAll('[data-r] input').forEach(inp=>inp.onchange=()=>{E.regles.journee[+inp.closest('[data-r]').dataset.r][inp.dataset.k]=inp.value.trim();save()});
+  v.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>{E.regles.journee.splice(+b.dataset.rdel,1);save();render()});
+  $('#addr').onclick=()=>{(E.regles.journee=E.regles.journee||[]).push({motif:'',texte:''});save();render()};
+}
+
+/* ---------- 4. TOURNÉES & FICHES ---------- */
+function vTournees(){
+  const v=$('#view');const fo=E.fi.options||{};
+  v.innerHTML=`<h2>Tournées &amp; fiches</h2>
+  <div class="card"><strong>Tournées</strong><p class="mut">Ajoutées automatiquement chez les agents. Tu peux joindre une photo ou un scan de la carte (elle sera allégée).</p>
+  ${E.tournees.map((t,i)=>{const c=E.cartes.find(x=>x.k===t.carte);return `<div class="card" data-t="${i}" style="margin-bottom:8px"><div class="row"><input type="color" data-k="coul" value="${esc(t.coul||'#ff5a00')}" style="width:52px;padding:2px"><input data-k="nom" value="${esc(t.nom)}" placeholder="Nom de la tournée" style="flex:1;min-width:180px"><button class="s" data-tdel="${i}">✕</button></div>
+   <div class="row" style="margin-top:6px">${c?`<img src="${c.img}" alt="" style="height:70px;border-radius:6px"><input data-k="zone" value="${esc(c.zone||'')}" placeholder="Secteurs / routes (facultatif)" style="flex:1;min-width:160px"><button class="s" data-cdel="${i}">Retirer la carte</button>`:`<button class="s" data-cadd="${i}">+ Joindre une carte (photo)</button>`}</div></div>`}).join('')}
+  <button class="p" id="addt">+ Ajouter une tournée</button><input type="file" id="fimg" accept="image/*" hidden></div>
+  <div class="card"><strong>Modèles de fiche de patrouille</strong><p class="mut">Un point par ligne, dans l'ordre du parcours.</p>
+  ${E.modeles.map((m,i)=>`<div data-m="${i}" style="margin-bottom:10px"><div class="row"><input data-k="nom" value="${esc(m.nom)}" placeholder="Nom du modèle" style="flex:1"><button class="s" data-mdel="${i}">✕</button></div><textarea data-k="points" placeholder="RD … giratoire de …&#10;RD … PR …" style="margin-top:6px">${esc((m.points||[]).join('\n'))}</textarea></div>`).join('')}
+  <button id="addm">+ Ajouter un modèle</button></div>
+  <div class="card"><strong>Cases supplémentaires de la fiche d'intervention</strong><p class="mut">Ajoute les choix propres à ton service, séparés par des virgules.</p>
+  ${[['origine','Origine du message'],['info','Information de la situation'],['interv','Autres intervenants'],['infofin','Information de fin d\'intervention']].map(([k,l])=>`<label for="fo_${k}">${l}</label><input id="fo_${k}" data-fo="${k}" value="${esc((fo[k]||[]).join(', '))}" placeholder="ex. PC route, Responsable de secteur">`).join('')}</div>`;
+  v.querySelectorAll('[data-t] input').forEach(inp=>inp.onchange=()=>{const t=E.tournees[+inp.closest('[data-t]').dataset.t];if(inp.dataset.k==='zone'){const c=E.cartes.find(x=>x.k===t.carte);if(c)c.zone=inp.value.trim()}else t[inp.dataset.k]=inp.value.trim();if(inp.dataset.k==='nom'){const c=E.cartes.find(x=>x.k===t.carte);if(c)c.nom=t.nom}save()});
+  v.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{const t=E.tournees[+b.dataset.tdel];E.cartes=E.cartes.filter(c=>c.k!==t.carte);E.tournees.splice(+b.dataset.tdel,1);save();render()});
+  v.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{const t=E.tournees[+b.dataset.cdel];E.cartes=E.cartes.filter(c=>c.k!==t.carte);t.carte='';save();render()});
+  let cible=null;v.querySelectorAll('[data-cadd]').forEach(b=>b.onclick=()=>{cible=+b.dataset.cadd;$('#fimg').click()});
+  $('#fimg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||cible===null)return;
+    const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(f)}).catch(()=>null);if(!img)return toast('Image illisible');
+    const r=Math.min(1,1500/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*r);cv.height=Math.round(img.height*r);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    const t=E.tournees[cible],k='c'+Date.now().toString(36);E.cartes.push({k,nom:t.nom,zone:'',img:cv.toDataURL('image/jpeg',.62)});t.carte=k;save();render();toast('Carte ajoutée')};
+  $('#addt').onclick=()=>{E.tournees.push({nom:'',coul:['#ff5a00','#2a7de1','#1f9d55','#e0a100','#a23bd1'][E.tournees.length%5],carte:''});save();render()};
+  v.querySelectorAll('[data-m] input,[data-m] textarea').forEach(inp=>inp.onchange=()=>{const m=E.modeles[+inp.closest('[data-m]').dataset.m];if(inp.dataset.k==='points')m.points=inp.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);else m.nom=inp.value.trim();save()});
+  v.querySelectorAll('[data-mdel]').forEach(b=>b.onclick=()=>{E.modeles.splice(+b.dataset.mdel,1);save();render()});
+  $('#addm').onclick=()=>{E.modeles.push({nom:'',points:[]});save();render()};
+  v.querySelectorAll('[data-fo]').forEach(inp=>inp.onchange=()=>{E.fi.options=E.fi.options||{};const l=inp.value.split(',').map(x=>x.trim()).filter(Boolean);if(l.length)E.fi.options[inp.dataset.fo]=l;else delete E.fi.options[inp.dataset.fo];save()});
+}
+
+/* ---------- construction du fichier ---------- */
+function construire(){
+  const A=E.agents.filter(a=>a.nom);
+  const jours={};Object.entries(E.jours).forEach(([d,j])=>{const o={};Object.entries(j).forEach(([n,c])=>{if(A.some(a=>a.nom===n)&&c)o[n]=c});if(Object.keys(o).length)jours[d]=o});
+  const codes={},couleurs={},astreinte={};E.codes.forEach(k=>{codes[k.c]=k.l;couleurs[k.c]=[k.bg,k.fg];if(k.ast)astreinte[k.c]=k.ast});
+  const titre=E.titre||'Planning d\'équipe';
+  const planning={type:'jdb-crd',v:1,titre,maj:E.maj,codes,couleurs,astreinte,personnes:A.map(a=>({nom:a.nom,prenom:a.prenom||'',complet:complet(a),centre:a.centre||'',tel:a.tel||''})),ri:E.ri.filter(r=>r.nom),jours};
+  const annuaire=A.filter(a=>a.tel).map(a=>({nom:complet(a),tel:a.tel}));
+  const regles={};if(E.regles.weFin)regles.weFin=E.regles.weFin;const jn=(E.regles.journee||[]).filter(r=>r.motif&&r.texte);if(jn.length)regles.journee=jn;
+  const roles={ordre:[...new Set([...E.codes.filter(k=>k.ast).map(k=>k.ast),'RI'])]};
+  const pack={...E.extra,type:'jdb-pack',v:1,titre,maj:E.maj,planning,annuaire,roles};
+  if(Object.keys(regles).length)pack.regles=regles;else delete pack.regles;
+  if(E.cartes.length)pack.cartes=E.cartes;else delete pack.cartes;
+  const T=E.tournees.filter(t=>t.nom);if(T.length)pack.tournees=T.map(t=>({nom:t.nom,coul:t.coul,carte:t.carte||''}));else delete pack.tournees;
+  const M=E.modeles.filter(m=>m.nom&&m.points.length);if(M.length)pack.modeles=M;else delete pack.modeles;
+  const fi={...(E.extra.fi||{}),options:E.fi.options||{}};if(Object.keys(fi.options).length||(fi.champs||[]).length)pack.fi=fi;else delete pack.fi;
+  return pack;
+}
+function verifs(){
+  const W=[];const A=E.agents;
+  if(!E.titre)W.push('Donne un nom à ton équipe (onglet 1).');
+  if(!A.length)W.push('Aucun agent.');
+  const sans=A.filter(a=>!a.tel).map(a=>a.nom||'?');if(sans.length)W.push('Sans téléphone : '+sans.join(', '));
+  const dbl=A.map(a=>a.nom).filter((n,i,t)=>n&&t.indexOf(n)!==i);if(dbl.length)W.push('Nom en double : '+[...new Set(dbl)].join(', ')+' (ajoute une initiale, ex. MARTIN J)');
+  const inconnus=new Set();Object.values(E.jours).forEach(j=>Object.values(j).forEach(c=>{if(!code(c))inconnus.add(c)}));if(inconnus.size)W.push('Codes sans définition : '+[...inconnus].join(', '));
+  return W;
+}
+
+/* ---------- 5. ENVOYER ---------- */
+function vEnvoyer(){
+  const v=$('#view');const P=construire(),W=verifs();const dates=Object.keys(P.planning.jours).sort();
+  const nomF='Pack_'+(E.titre||'equipe').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'').slice(0,40)+'_'+E.maj+'.txt';
+  const txt=JSON.stringify(P);
+  v.innerHTML=`<h2>Envoyer à l'équipe</h2>
+  <div class="card"><strong>${esc(P.titre)}</strong>
+  <ul><li>${P.planning.personnes.length} agent(s), ${P.annuaire.length} numéro(s)</li><li>Planning : ${dates.length?`${dates.length} jour(s), du ${fD(dates[0])} au ${fD(dates[dates.length-1])}`:'vide'} · ${P.planning.ri.length} semaine(s) avec RI</li>
+  <li>${(P.tournees||[]).length} tournée(s), ${(P.cartes||[]).length} carte(s), ${(P.modeles||[]).length} modèle(s) de patrouille</li><li>Taille : ${(txt.length/1024).toFixed(0)} Ko</li></ul>
+  ${W.map(w=>`<div class="warn">⚠ ${esc(w)}</div>`).join('')}
+  <div class="row"><button class="p" id="share" style="min-height:56px;font-size:17px">Envoyer (WhatsApp, mail…)</button><button id="dl">Télécharger le fichier</button></div></div>
+  <div class="card"><strong>Ce que fait l'agent</strong><ol><li>Il installe l'appli <strong>Journal de bord</strong> et met son nom dans son profil (rond en haut à droite).</li><li>Il reçoit ton fichier : <strong>appui long → Partager → Journal → Importer</strong>.</li><li>Ses jours, son binôme, le RI, les numéros, les tournées et les fiches apparaissent tout seuls.</li></ol>
+  <p class="mut">À chaque modification, renvoie le nouveau fichier : il remplace l'ancien chez l'agent, sans toucher à ses trajets, sorties et fiches.</p></div>
+  <div class="card"><strong>Confidentialité</strong><p class="mut" style="margin-bottom:0">Ce fichier contient des numéros et des absences : envoie-le seulement aux agents concernés (message privé ou groupe de l'équipe). Ne le publie pas sur internet.</p></div>`;
+  const dl=()=>{const b=new Blob([txt],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nomF;document.body.append(a);a.click();a.remove();toast('Fichier téléchargé')};
+  $('#dl').onclick=dl;
+  $('#share').onclick=async()=>{try{const f=new File([txt],nomF,{type:'text/plain'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:P.titre});return}}catch(e){if(e.name==='AbortError')return}dl();toast('Partage direct indisponible ici : fichier téléchargé, envoie-le depuis WhatsApp')};
+}
+
+/* ---------- ouvrir un fichier existant ---------- */
+$('#fopen').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(err){return toast('Fichier non reconnu')}
+  const pl=o.type==='jdb-crd'?o:o.planning;if(o.type!=='jdb-pack'&&o.type!=='jdb-crd')return toast('Ce n\'est pas un fichier d\'équipe');
+  if(E.agents.length&&!confirm('Remplacer le contenu de l\'éditeur par ce fichier ?'))return;
+  const n=neuf();n.titre=o.titre||(pl&&pl.titre)||'';
+  if(pl){n.agents=(pl.personnes||[]).map(p=>({nom:p.nom,prenom:p.prenom||'',complet:p.complet&&p.complet!==(p.nom+' '+(p.prenom||'')).trim()?p.complet:'',centre:p.centre||'',tel:p.tel||''}));
+    n.jours=pl.jours||{};n.ri=pl.ri||[];
+    const codes=pl.codes||{},coul=pl.couleurs||{},ast=pl.astreinte||{};const vus=new Set(Object.values(pl.jours||{}).flatMap(j=>Object.values(j)));
+    n.codes=[...new Set([...Object.keys(codes),...vus])].map(c=>({c,l:codes[c]||c,bg:(coul[c]||[])[0]||'#888888',fg:(coul[c]||[])[1]||'#ffffff',ast:ast[c]||''}));
+    if(!n.codes.length)n.codes=CODES_DEF.map(x=>({...x}))}
+  if(o.type==='jdb-pack'){n.regles={journee:(o.regles||{}).journee||[],weFin:(o.regles||{}).weFin||''};n.cartes=o.cartes||[];n.tournees=(o.tournees||[]).map(t=>({nom:t.nom,coul:t.coul,carte:t.carte||''}));n.modeles=o.modeles||[];n.fi={options:(o.fi||{}).options||{}};
+    const {type,v,titre,maj,planning,annuaire,regles,cartes,tournees,modeles,roles,...reste}=o;n.extra={...reste,fi:o.fi?{...o.fi,options:undefined}:undefined};if(!n.extra.fi)delete n.extra.fi}
+  E=n;save();cur='equipe';render();toast('Fichier ouvert : '+(E.titre||'équipe'))};
+
+render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
