@@ -1041,7 +1041,12 @@ if(rec===null){const open=S.passages.find(p=>!p.fin);if(open){ // reprise après
 if(!S.tutoVu&&!location.search){S.tutoVu=1;save();go('tuto')}
 else if(S.tutoVu&&!S.v2vu&&!S.nouveau&&!location.search){S.v2vu=1;save();setTimeout(()=>toast('Nouveau : le Planning est maintenant l\'accueil. Export, fiches et tuto sont dans « Plus ».'),600)}
 checkShared();window.addEventListener('hashchange',()=>{if(location.hash==='#import')checkShared()});
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // auto-réparation : redemande la mise en mémoire des fichiers manquants
+  navigator.serviceWorker.ready.then(r=>{if(navigator.onLine&&r.active)r.active.postMessage('recache')}).catch(()=>{});
+  // au retour dans l'appli après une longue absence, vérifie s'il y a une mise à jour
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
+}
 }
 </script>
 </body>
