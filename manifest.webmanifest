@@ -1,0 +1,89 @@
+{
+  "name": "Journal de bord routes",
+  "short_name": "Journal",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16191c",
+  "theme_color": "#16191c",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "files": [
+        {
+          "name": "planning",
+          "accept": [
+            ".xlsm",
+            ".xlsx",
+            ".xls",
+            "application/vnd.ms-excel.sheet.macroEnabled.12",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "application/vnd.ms-excel",
+            "application/octet-stream",
+            "text/plain",
+            ".txt",
+            "application/json",
+            ".json"
+          ]
+        }
+      ]
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "Départ en astreinte",
+      "short_name": "Départ astreinte",
+      "url": "./index.html?action=depart",
+      "icons": [
+        {
+          "src": "sc-depart.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ajouter un événement",
+      "short_name": "+ Événement",
+      "url": "./index.html?action=evenement",
+      "icons": [
+        {
+          "src": "sc-event.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Fin de la sortie d'astreinte",
+      "short_name": "Fin astreinte",
+      "url": "./index.html?action=fin",
+      "icons": [
+        {
+          "src": "sc-fin.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
