@@ -319,7 +319,7 @@ function vAstreinte(){
   const v=$('#view');
   const act=S.astreintes.find(a=>!a.fin);
   const hist=S.astreintes.filter(a=>a.fin).sort((a,b)=>b.debut-a.debut);
-  v.innerHTML=`<h2>Sorties d'astreinte</h2>`+
+  v.innerHTML=`<h2>Sorties d'astreinte</h2>`+pcCarte()+
   (act?`<div class="card" style="border:2px solid var(--acc)"><span class="tag live">● SORTIE EN COURS</span>
     <div class="big" style="margin:8px 0 2px">${fH(act.debut)}</div><div class="mut">Début le ${fD(act.debut)} · ${dur(Date.now()-act.debut)}</div>
     ${act.motif?`<p><strong>Motif :</strong> ${esc(act.motif)}</p>`:''}
@@ -567,7 +567,7 @@ function vPlus(){
 function importPack(o){
   const d=$('#dlg');const n=(k)=>(o[k]||[]).length;
   d.innerHTML=`<h3 style="margin-top:0">Pack reçu</h3><p><strong>${esc(o.titre||'Pack')}</strong>${o.maj?' · '+esc(o.maj):''}</p>
-  <ul class="mut">${n('cartes')?`<li>${n('cartes')} carte(s) de tournées</li>`:''}${n('tournees')?`<li>${n('tournees')} tournée(s) à ajouter</li>`:''}${n('modeles')?`<li>${n('modeles')} modèle(s) de fiche de patrouille</li>`:''}${o.regles?'<li>règles d\'astreinte de l\'équipe</li>':''}${o.fi?'<li>options de la fiche d\'intervention</li>':''}${o.planning?`<li>planning d'équipe : ${esc(o.planning.titre||'')} (${(o.planning.personnes||[]).length} agents)</li>`:''}${(o.annuaire||[]).length?`<li>${o.annuaire.length} numéros pour l'annuaire</li>`:''}${n('memos')?`<li>${n('memos')} mémo(s) de l'équipe</li>`:''}${o.appel?'<li>consignes du point du matin</li>':''}${o.feuille?'<li>listes de la feuille de travail</li>':''}</ul>
+  <ul class="mut">${n('cartes')?`<li>${n('cartes')} carte(s) de tournées</li>`:''}${n('tournees')?`<li>${n('tournees')} tournée(s) à ajouter</li>`:''}${n('modeles')?`<li>${n('modeles')} modèle(s) de fiche de patrouille</li>`:''}${o.regles?'<li>règles d\'astreinte de l\'équipe</li>':''}${o.fi?'<li>options de la fiche d\'intervention</li>':''}${o.planning?`<li>planning d'équipe : ${esc(o.planning.titre||'')} (${(o.planning.personnes||[]).length} agents)</li>`:''}${(o.annuaire||[]).length?`<li>${o.annuaire.length} numéros pour l'annuaire</li>`:''}${n('memos')?`<li>${n('memos')} mémo(s) de l'équipe</li>`:''}${o.appel?'<li>consignes du point du matin</li>':''}${o.pc?'<li>numéro du poste de contrôle</li>':''}${o.feuille?'<li>listes de la feuille de travail</li>':''}</ul>
   ${P?`<p class="mut">Il remplace le pack actuel (${esc(P.titre||'')}${P.maj?' · '+esc(P.maj):''}).</p>`:''}
   <p class="mut">Il reste uniquement dans ce téléphone.</p>
   <div class="row"><button id="pkc">Annuler</button><button class="p" id="pko">Importer</button></div>`;
@@ -1083,6 +1083,10 @@ const perTxt=p=>'du '+JLONG[p.dj]+' '+hTxt(p.dh)+' au '+JLONG[p.fj]+' '+hTxt(p.f
 const estWE=ds=>{const g=new Date(ds+'T12:00').getDay();return g===0||g===6};
 function astWEseul(code){return !!(code&&S.crd&&(S.crd.astreinteWE||[]).includes(code))}
 
+/* ---------- POSTE DE CONTRÔLE (défini dans le fichier d'équipe) ---------- */
+function pcCarte(){const c=pk('pc',null);if(!c||!c.tel)return '';const t=String(c.tel).replace(/\s/g,'');
+  return `<div class="card" style="display:flex;gap:12px;align-items:center;border-left:5px solid #2a6fdb"><div style="flex:1;min-width:0"><div class="mut" style="font-size:13px;text-transform:uppercase;letter-spacing:.4px">${esc(c.role||'Poste de contrôle')}</div><div style="font-weight:800;font-size:19px">${esc(c.nom||'')}</div>${c.note?`<div class="mut">${esc(c.note)}</div>`:''}</div><a class="btn" href="tel:${esc(t)}" style="flex:none;display:inline-flex;align-items:center;gap:6px;text-decoration:none;background:#2a6fdb;color:#fff;font-size:17px">📞 ${esc(c.tel)}</a></div>`}
+
 /* ---------- BROUILLON ---------- */
 S.notes=S.notes||[];S.matins=S.matins||[];S.feuilles=S.feuilles||[];
 function vBrouillon(){
@@ -1234,6 +1238,7 @@ function FAQ(){
   {q:'Mes données sont-elles sur internet ?',k:'donnees internet prive securite serveur compte confidentiel',r:'Non. Tout reste <strong>dans ton téléphone</strong> : pas de compte, pas de serveur. Rien ne part tant que tu ne l\'envoies pas toi-même.'},
   {q:'Changer mon avatar ou mon profil',k:'avatar profil nom photo bonnet changer modifier',r:'Touche le <strong>rond en haut à droite</strong>.',act:['Ouvrir mon profil',()=>profilDialog()]}];
   if(per.length||RG.weFin)L.push({q:'Quels sont les horaires d\'astreinte ?',k:'horaire heure astreinte fin debut week end samedi dimanche ferie periode',r:(per.length?per.map(p=>'• '+(p.nom?'<strong>'+esc(p.nom)+'</strong> : ':'')+esc(perTxt(p))).join('<br>'):'')+(RG.weFin?(per.length?'<br>':'')+'Week-end et jours fériés : astreinte jusqu\'au lendemain '+esc(RG.weFin)+'.':'')+((RG.journee||[]).length?'<br>'+RG.journee.map(x=>esc(x.texte)).join('<br>'):'')});
+  {const c=pk('pc',null);if(c&&c.tel)L.push({q:'Numéro du '+(c.role||'poste de contrôle').toLowerCase()+' ('+(c.nom||'')+')',k:'numero telephone poste controle pc appeler '+(c.nom||''),go:'astreinte',r:'<strong>'+esc(c.nom||'')+'</strong> : <a href="tel:'+esc(String(c.tel).replace(/\s/g,''))+'" style="color:var(--acc);font-weight:700">'+esc(c.tel)+'</a>'+(c.note?'<br>'+esc(c.note):'')+'<br>Il est aussi en haut de l\'onglet <strong>Astreinte</strong>.'})}
   pk('faq',[]).forEach(f=>L.push({q:f.q,k:f.k||'',r:esc(f.r).replace(/\n/g,'<br>')}));
   pk('memos',[]).forEach((m,i)=>L.push({q:m.titre,k:'memo consigne '+(m.k||''),r:esc(m.texte).replace(/\n/g,'<br>'),memo:i}));
   return L;

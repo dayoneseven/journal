@@ -72,7 +72,7 @@ const CODES_DEF=[
  {c:'F',l:'Formation',bg:'#ff8a3d',fg:'#111111',ast:''},
  {c:'M',l:'Maladie',bg:'#777777',fg:'#ffffff',ast:''},
  {c:'TP',l:'Temps partiel',bg:'#d62828',fg:'#ffffff',ast:''}];
-function neuf(){return{titre:'',maj:today(),agents:[],jours:{},ri:[],codes:CODES_DEF.map(x=>({...x})),regles:{journee:[],weFin:'',periodes:[]},cartes:[],tournees:[],modeles:[],fi:{options:{}},appel:null,riMsg:null,feuille:null,memos:[],extra:{}}}
+function neuf(){return{titre:'',maj:today(),agents:[],jours:{},ri:[],codes:CODES_DEF.map(x=>({...x})),regles:{journee:[],weFin:'',periodes:[]},cartes:[],tournees:[],modeles:[],fi:{options:{}},appel:null,riMsg:null,pc:null,feuille:null,memos:[],extra:{}}}
 let E;try{E=JSON.parse(localStorage.getItem(KEY))}catch(e){E=null}
 if(!E)E=neuf();else{const n=neuf();for(const k in n)if(E[k]===undefined)E[k]=n[k];E.regles.periodes=E.regles.periodes||[]}
 function save(){E.maj=today();try{localStorage.setItem(KEY,JSON.stringify(E))}catch(e){toast('Mémoire pleine : retire une carte ou exporte le fichier')}}
@@ -199,6 +199,9 @@ function vConsignes(){
   <div class="row"><div style="flex:1;min-width:180px"><label for="ati">Titre du bouton</label><input id="ati" value="${esc(A.titre)}"></div><div style="flex:1;min-width:160px"><label for="acr">Créneau</label><input id="acr" value="${esc(A.creneau)}" placeholder="ex. entre 6h30 et 6h45"></div></div>
   <div class="row"><div style="flex:1;min-width:180px"><label for="ano">Qui appeler</label><input id="ano" value="${esc(A.nom)}" placeholder="ex. le PC routes"></div><div style="flex:1;min-width:160px"><label for="ate">Numéro</label><input id="ate" value="${esc(A.tel)}" inputmode="tel"></div></div>
   <label for="aqs">Ce qu'il faut dire (une ligne par question : <em>Question : choix / choix</em>, ou <em>Question : ?exemple</em> pour une saisie libre)</label><textarea id="aqs" style="min-height:120px">${esc(A.questions.map(qLigne).join('\n'))}</textarea></div>
+  <div class="card"><strong>Poste de contrôle (affiché en haut de l'onglet Astreinte)</strong>
+  <div class="row"><div style="flex:1;min-width:150px"><label for="pcn">Nom</label><input id="pcn" value="${esc((E.pc||{}).nom||'')}" placeholder="ex. PC routes"></div><div style="flex:1;min-width:150px"><label for="pct">Numéro</label><input id="pct" value="${esc((E.pc||{}).tel||'')}" inputmode="tel"></div></div>
+  <div class="row"><div style="flex:1;min-width:150px"><label for="pcr">Rôle</label><input id="pcr" value="${esc((E.pc||{}).role||'')}" placeholder="Poste de contrôle des agents des routes"></div><div style="flex:1;min-width:150px"><label for="pco">Précision</label><input id="pco" value="${esc((E.pc||{}).note||'')}" placeholder="ex. réservé aux agents du département"></div></div></div>
   <div class="card"><strong>Informer le RI</strong><label for="rmo">Messages tout prêts (un par ligne, {secteur} = secteur de l'agent)</label><textarea id="rmo">${esc(RI.modeles.join('\n'))}</textarea>
   <label for="rno">Rappel affiché sous le message</label><input id="rno" value="${esc(RI.note||'')}" placeholder="ex. Déneigement généralisé : appeler le RI"></div>
   <div class="card"><strong>Feuille de travail</strong><p class="mut">Laisse vide pour garder les listes de base de l'appli.</p>
@@ -210,6 +213,7 @@ function vConsignes(){
   const lignes=id=>$('#'+id).value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const sA=()=>{E.appel={titre:$('#ati').value.trim()||'Point du matin',creneau:$('#acr').value.trim(),nom:$('#ano').value.trim(),tel:telFmt($('#ate').value),questions:lignes('aqs').map(qParse)};save()};
   ['ati','acr','ano','ate','aqs'].forEach(i=>$('#'+i).onchange=sA);
+  const sP=()=>{const t=telFmt($('#pct').value);E.pc=t?{nom:$('#pcn').value.trim(),tel:t,role:$('#pcr').value.trim(),note:$('#pco').value.trim()}:null;save()};['pcn','pct','pcr','pco'].forEach(i=>$('#'+i).onchange=sP);
   const sR=()=>{E.riMsg={modeles:lignes('rmo'),note:$('#rno').value.trim()};save()};['rmo','rno'].forEach(i=>$('#'+i).onchange=sR);
   const sF=()=>{E.feuille={positions:lignes('fpo'),taches:lignes('fta')};save()};['fpo','fta'].forEach(i=>$('#'+i).onchange=sF);
   v.querySelectorAll('[data-me] [data-k]').forEach(i=>i.onchange=()=>{E.memos[+i.closest('[data-me]').dataset.me][i.dataset.k]=i.value.trim();save()});
@@ -264,6 +268,7 @@ function construire(){
   const fi={...(E.extra.fi||{}),options:E.fi.options||{}};if(Object.keys(fi.options).length||(fi.champs||[]).length)pack.fi=fi;else delete pack.fi;
   if(E.appel)pack.appel=E.appel;else delete pack.appel;
   if(E.riMsg)pack.ri=E.riMsg;else delete pack.ri;
+  if(E.pc&&E.pc.tel)pack.pc=E.pc;else delete pack.pc;
   if(E.feuille&&(E.feuille.positions.length||E.feuille.taches.length)){const f={};if(E.feuille.positions.length)f.positions=E.feuille.positions;if(E.feuille.taches.length)f.taches=E.feuille.taches;pack.feuille=f}else delete pack.feuille;
   const ME=E.memos.filter(m=>m.titre&&m.texte);if(ME.length)pack.memos=ME;else delete pack.memos;
   return pack;
@@ -307,8 +312,8 @@ $('#fopen').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
     const codes=pl.codes||{},coul=pl.couleurs||{},ast=pl.astreinte||{};const vus=new Set(Object.values(pl.jours||{}).flatMap(j=>Object.values(j)));
     const we=pl.astreinteWE||[];n.codes=[...new Set([...Object.keys(codes),...vus])].map(c=>({c,l:codes[c]||c,bg:(coul[c]||[])[0]||'#888888',fg:(coul[c]||[])[1]||'#ffffff',ast:ast[c]||'',we:we.includes(c)}));
     if(!n.codes.length)n.codes=CODES_DEF.map(x=>({...x}))}
-  if(o.type==='jdb-pack'){n.regles={...(o.regles||{}),journee:(o.regles||{}).journee||[],weFin:(o.regles||{}).weFin||'',periodes:(o.regles||{}).periodes||[]};n.appel=o.appel||null;n.riMsg=o.ri||null;n.feuille=o.feuille?{positions:o.feuille.positions||[],taches:o.feuille.taches||[]}:null;n.memos=o.memos||[];n.rolesOrdre=(o.roles||{}).ordre||[];n.cartes=o.cartes||[];n.tournees=(o.tournees||[]).map(t=>({nom:t.nom,coul:t.coul,carte:t.carte||''}));n.modeles=o.modeles||[];n.fi={options:(o.fi||{}).options||{}};
-    const {type,v,titre,maj,planning,annuaire,regles,cartes,tournees,modeles,roles,appel,ri,feuille,memos,...reste}=o;n.extra={...reste,fi:o.fi?{...o.fi,options:undefined}:undefined};if(!n.extra.fi)delete n.extra.fi}
+  if(o.type==='jdb-pack'){n.regles={...(o.regles||{}),journee:(o.regles||{}).journee||[],weFin:(o.regles||{}).weFin||'',periodes:(o.regles||{}).periodes||[]};n.appel=o.appel||null;n.riMsg=o.ri||null;n.feuille=o.feuille?{positions:o.feuille.positions||[],taches:o.feuille.taches||[]}:null;n.memos=o.memos||[];n.pc=o.pc||null;n.rolesOrdre=(o.roles||{}).ordre||[];n.cartes=o.cartes||[];n.tournees=(o.tournees||[]).map(t=>({nom:t.nom,coul:t.coul,carte:t.carte||''}));n.modeles=o.modeles||[];n.fi={options:(o.fi||{}).options||{}};
+    const {type,v,titre,maj,planning,annuaire,regles,cartes,tournees,modeles,roles,appel,ri,feuille,memos,pc,...reste}=o;n.extra={...reste,fi:o.fi?{...o.fi,options:undefined}:undefined};if(!n.extra.fi)delete n.extra.fi}
   E=n;save();cur='equipe';render();toast('Fichier ouvert : '+(E.titre||'équipe'))};
 
 render();
