@@ -10,7 +10,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef1f3,#121416);--card:light-dark(#fff,#1d2125);--ink:light-dark(#111518,#eef1f3);--mut:light-dark(#5b646c,#9aa4ad);--line:light-dark(#d6dce1,#2e343a);--acc:#ff5a00;--ok:#1f9d55;--bad:#d62828}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(140px + env(safe-area-inset-bottom))}
 header{background:#16191c;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px}
 header h1{font-size:19px;margin:0;flex:1}header .st{font-size:13px;opacity:.8}
 main{padding:14px;max-width:760px;margin:auto}
@@ -50,10 +50,10 @@ textarea{min-height:90px}
 <div id="ov"></div>
 <dialog id="dlg"></dialog>
 <nav id="nav">
-<button data-v="planning"><b>▦</b>Planning</button>
-<button data-v="equipe"><b>☷</b>Équipe</button>
+<button data-v="planning"><b>⌂</b>Accueil</button>
 <button data-v="astreinte"><b>!</b>Astreinte</button>
 <button data-v="circuits"><b>⟟</b>Tournées</button>
+<button data-v="brouillon"><b>✎</b>Brouillon</button>
 <button data-v="plus"><b>≡</b>Plus</button>
 </nav>
 <script>window.addEventListener('error',e=>{try{const d=document.createElement('div');d.textContent='Erreur : '+(e.message||'inconnue')+' — touche pour recharger';d.style.cssText='position:fixed;left:8px;right:8px;bottom:90px;z-index:30;background:#d62828;color:#fff;padding:12px;border-radius:12px;font:600 15px system-ui';d.onclick=()=>location.reload();document.body.append(d)}catch(x){}})</script>
@@ -163,9 +163,9 @@ function bindMap(m,root){root.querySelectorAll('[data-z]').forEach(b=>b.onclick=
 
 /* ---------- navigation ---------- */
 let cur='circuits',arg=null;
-function go(v,a){cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();scrollTo(0,0)}
+function go(v,a){cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();scrollTo(0,0)}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
-function render(){const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
+function render(){const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
 
 /* ---------- CIRCUITS ---------- */
 function vCircuits(){
@@ -467,7 +467,10 @@ function weOuFerie(ds){const g=new Date(ds+'T12:00').getDay();return g===0||g===
 function astInfo(ds,type,code){
   const L=[],RG=pk('regles',{}),J=(RG.journee||[]).filter(x=>{try{return (code&&x.motif.toUpperCase()===String(code).toUpperCase())||new RegExp(x.motif,'i').test(type||'')}catch(e){return false}});
   J.forEach(x=>L.push('🕓 '+x.texte));
-  if(RG.weFin&&(J.length||/astreinte/i.test(type||''))&&weOuFerie(ds)){const n=addDays(ds,1),jn=new Date(n+'T12:00');const f=ferie(ds);
+  const estAst=/astreinte/i.test(type||'')||(J.length&&!astWEseul(code))||(astWEseul(code)&&estWE(ds));
+  const per=estAst&&!(astWEseul(code)&&!estWE(ds))?periodeDe(ds):null;
+  if(per)L.push('🕓 Astreinte'+(per.nom?' '+per.nom.toLowerCase():'')+' : '+perTxt(per));
+  if(RG.weFin&&estAst&&(per?(!!ferie(ds)&&!estWE(ds)):weOuFerie(ds))){const n=addDays(ds,1),jn=new Date(n+'T12:00');const f=ferie(ds);
     L.push('🕓 '+(f?f+' — ':'')+'astreinte jusqu\'au '+JRS[jn.getDay()].toLowerCase()+' '+fD(jn)+' '+RG.weFin+(weOuFerie(n)?'':' (reprise du travail)'))}
   return L;
 }
@@ -485,7 +488,7 @@ function rosterJour(ds){
   const lab=t=>{t=t.replace(/^Astreinte\s*(—\s*)?/,'').replace(/^\(agent d'astreinte\)$/,'Agent d\'astreinte');return t||'Agent d\'astreinte'};
   (S.equipe||[]).filter(t=>t.date===ds&&/^Astreinte/.test(t.type)).forEach(t=>add(mine(t.infos[0]||'')?'mine':'autres',lab(t.type),t.qui));
   (S.planning||[]).filter(p=>p.date===ds&&p.src).forEach(p=>(p.infos||[]).forEach(l=>{const m=/^RI : (.+)$/.exec(l);if(m)add('mine','RI',m[1])}));
-  if(S.crd){const A=S.crd.astreinte||{},row=S.crd.jours[ds]||{};S.crd.personnes.forEach(p=>{const c=row[p.nom];if(c&&A[c])add('mine',A[c],p.complet)});const ri=crdRI(ds);if(ri)add('mine','RI',ri)}
+  if(S.crd){const A=S.crd.astreinte||{},row=S.crd.jours[ds]||{};S.crd.personnes.forEach(p=>{const c=row[p.nom];if(c&&A[c]&&(!astWEseul(c)||estWE(ds)))add('mine',A[c],p.complet)});const ri=crdRI(ds);if(ri)add('mine','RI',ri)}
   const ord=pk('roles',{}).ordre||['Agent d\'astreinte','RI'];
   const so=R=>Object.entries(R).sort((a,b)=>(ord.indexOf(a[0])+99)%99-(ord.indexOf(b[0])+99)%99);
   return{mine:so(G.mine),autres:so(G.autres)};
@@ -493,7 +496,7 @@ function rosterJour(ds){
 function rosterLines(R){return R.map(([r,ns])=>`<div style="padding:3px 0"><span class="mut">${esc(r)} :</span> ${ns.map(n=>{const t=telOf(n);const me=S.moi&&nrm(n).split(/[ -]/).includes(nrm(S.moi).split(' ')[0]);return `<strong${me?' style="color:var(--acc)"':''}>${esc(n)}</strong>${t?' '+telLink(t):''}`}).join(' · ')}</div>`).join('')}
 function rosterHtml(ds){const R=rosterJour(ds);if(!R.mine.length&&!R.autres.length)return '';const W=mesCentres();
   return `<div style="margin-top:8px;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 9%,transparent)"><div style="font-weight:700;margin-bottom:4px">D'astreinte ce jour${W.size?' — mon secteur':''}</div>${rosterLines(R.mine)||'<div class="mut">Personne de ton secteur dans les plannings importés.</div>'}
-  ${weOuFerie(ds)&&pk('regles',{}).weFin?`<div class="mut" style="margin-top:4px">${esc(ferie(ds)||'Week-end')} : astreinte jusqu'au lendemain ${esc(pk('regles',{}).weFin)}.</div>`:''}
+  ${periodeDe(ds)?`<div class="mut" style="margin-top:4px">Période d'astreinte : ${esc(perTxt(periodeDe(ds)))}.</div>`:weOuFerie(ds)&&pk('regles',{}).weFin?`<div class="mut" style="margin-top:4px">${esc(ferie(ds)||'Week-end')} : astreinte jusqu'au lendemain ${esc(pk('regles',{}).weFin)}.</div>`:''}
   ${R.autres.length?`<details style="margin-top:6px"><summary class="mut" style="cursor:pointer">Autres centres (${R.autres.reduce((n,[,l])=>n+l.length,0)})</summary>${rosterLines(R.autres)}</details>`:''}</div>`}
 function vPlanning(){
   const v=$('#view'),td=today(),now=new Date();
@@ -512,14 +515,17 @@ function vPlanning(){
   ${!S.moi?`<div class="card" style="border:2px solid var(--acc)"><strong>Commence par te présenter</strong><p class="mut" style="margin:6px 0 10px">Ton nom sert à retrouver tes jours dans les plannings que t'envoie ton chef.</p><button class="p" id="hprof" style="width:100%">Créer mon profil</button></div>`:''}
   <div class="card" style="border:2px solid var(--acc)"><div style="font-weight:800;font-size:19px;margin-bottom:4px">Aujourd'hui</div>
    ${auj.length?auj.map(ent).join(''):`<p class="mut" style="margin:4px 0">Rien de prévu pour toi aujourd'hui${S.planning.length?'':' — importe ton planning ci-dessous'}.</p>`}${rosterHtml(td)}
+   ${S.crd||(S.equipe||[]).length?'<button class="s" id="hequ" style="width:100%;margin-top:8px">Toute l\'équipe ›</button>':''}
    ${act?`<div class="next" style="margin:10px 0 0;cursor:pointer" id="hact"><small>Sortie d'astreinte en cours depuis ${fH(act.debut)} · ${act.events.length} événement(s)</small>Voir la sortie ›</div>`:''}
   </div>
   <div class="grid2" style="margin-bottom:12px">
-   ${act?`<button class="p" id="hev" style="min-height:64px">+ Événement</button><button class="ok" id="hfin" style="min-height:64px">■ Fin de sortie</button>`:`<button class="bad" id="hdep" style="min-height:64px">● Départ astreinte</button><button id="htour" style="min-height:64px">⟟ Démarrer une tournée</button>`}
+   ${act?`<button class="p" id="hev" style="min-height:72px">+ Événement</button><button class="ok" id="hfin" style="min-height:72px">■ Fin de sortie</button>`:`<button class="bad" id="hdep" style="min-height:72px">● Départ astreinte</button><button id="htour" style="min-height:72px;background:var(--card);border:1px solid var(--line)">⟟ Tournée</button>`}
+   <button id="hmat" style="min-height:72px;background:var(--card);border:1px solid var(--line)">☎ ${esc({...APPEL_DEF,...pk('appel',{})}.titre)}${S.matins.some(x=>x.date===td&&(x.envoye||x.appel))?' ✓':''}</button>
+   <button id="hfeu" style="min-height:72px;background:var(--card);border:1px solid var(--line)">📋 Feuille du jour${S.feuilles.some(x=>x.date===td)?' ✓':''}</button>
   </div>
   <button class="p" id="pimp" style="width:100%;min-height:56px;font-size:17px">📥 Importer un planning</button>
   <input type="file" id="pfile" accept=".xlsm,.xlsx,.xls,.txt,.json,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain,application/json" hidden>
-  <p class="mut" style="margin:6px 0 12px">Fichier Excel envoyé par ton chef (ou planning d'équipe .txt). Le plus simple : dans WhatsApp ou ton mail, appui long sur le fichier → <strong>Partager → Journal</strong>.</p>
+  <p class="mut" style="margin:6px 0 12px">Une question ? Touche <strong>Pilou</strong>, le petit camion en bas à droite.</p>
   <div class="row" style="margin-bottom:12px"><button id="padd">+ Ajouter à la main</button><button id="pann">Annuaire</button>${S.crd?`<button id="pcrd">📅 ${esc((S.crd.titre||'Planning d\'équipe').split('—')[0].trim())}</button>`:''}</div>
   <h3>À venir</h3>${prochains.length?prochains.map(day).join(''):'<div class="card mut">Rien de prévu pour l\'instant.</div>'}
   ${reste.length?`<details><summary class="mut" style="padding:8px 0">Plus tard (${reste.length} jours)</summary>${reste.map(day).join('')}</details>`:''}
@@ -530,6 +536,7 @@ function vPlanning(){
   if($('#hfin'))$('#hfin').onclick=()=>{if(confirm('Terminer la sortie maintenant ?')){act.fin=Date.now();save();render();sendDialog('Compte rendu de la sortie',crSortie(act))}};
   if($('#hdep'))$('#hdep').onclick=()=>{if(confirm('Enregistrer un départ en astreinte maintenant ?'))departAstreinte()};
   if($('#htour'))$('#htour').onclick=()=>go('circuits');
+  $('#hmat').onclick=()=>go('matin');$('#hfeu').onclick=()=>go('feuille');if($('#hequ'))$('#hequ').onclick=()=>go('equipe');
   $('#pimp').onclick=()=>$('#pfile').click();
   $('#pfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAnyFile(f)};
   $('#padd').onclick=()=>planDialog();
@@ -541,7 +548,10 @@ function vPlus(){
   const v=$('#view');const it=(id,ic,t,d)=>`<button id="${id}" style="width:100%;text-align:left;display:flex;gap:12px;align-items:center;margin-bottom:8px;background:var(--card);border:1px solid var(--line)"><span style="font-size:24px;width:32px;text-align:center">${ic}</span><span style="flex:1"><strong>${t}</strong><br><span class="mut" style="font-weight:400">${d}</span></span><span>›</span></button>`;
   v.innerHTML=`<h2>Plus</h2>
   <div class="card" style="display:flex;gap:14px;align-items:center;cursor:pointer" id="xprof">${avatarSVG(S.prof.av,56)}<div style="flex:1"><strong style="font-size:18px">${esc(moiNom()||'Mon profil')}</strong><div class="mut">${esc(S.prof.centre||'Touche pour compléter ton profil')}</div></div><span>›</span></div>
-  ${it('xpat','📋','Fiches de patrouille','Carnet de patrouille, points singuliers, températures')}
+  ${pk('memos',[]).length?it('xmem','📌','Mémos de l\'équipe',pk('memos',[]).length+' consigne(s) : '+esc(pk('memos',[]).slice(0,3).map(m=>m.titre).join(', '))):''}
+  ${it('xequ','☷','Équipe','Qui fait quoi chaque jour')}
+  ${it('xfeu','📋','Feuille de travail','Position, tâches, lieux et véhicules de la journée')}
+  ${it('xpat','🧭','Fiches de patrouille','Carnet de patrouille, points singuliers, températures')}
   ${it('xcrd','📅','Planning d\'équipe',S.crd?esc(S.crd.titre||''):'Importer un fichier de planning d\'équipe (.txt)')}
   ${it('xann','☎️','Annuaire','Numéros récupérés dans les plannings')}
   ${it('xpack','🔒','Mon pack d\'équipe',P?esc((P.titre||'Pack')+(P.maj?' · '+P.maj:'')):'Fichier privé : cartes, modèles, règles de ton équipe')}
@@ -550,14 +560,14 @@ function vPlus(){
   <input type="file" id="xpf" accept=".txt,.json,text/plain,application/json" hidden>
   ${it('xtuto','?','Tuto','Comment utiliser l\'appli, pas à pas')}
   <p class="mut" style="text-align:center;margin-top:16px">Journal de bord · routes<br>Tes données restent dans ce téléphone : pas de compte, pas de serveur.</p>`;
-  $('#xprof').onclick=profilDialog;$('#xpat').onclick=()=>go('patrouilles');$('#xcrd').onclick=()=>go('crd');$('#xann').onclick=annuaire;$('#xexp').onclick=()=>go('export');
+  $('#xprof').onclick=profilDialog;$('#xpat').onclick=()=>go('patrouilles');$('#xequ').onclick=()=>go('equipe');$('#xfeu').onclick=()=>go('feuille');if($('#xmem'))$('#xmem').onclick=()=>go('memos');$('#xcrd').onclick=()=>go('crd');$('#xann').onclick=annuaire;$('#xexp').onclick=()=>go('export');
   $('#xpack').onclick=()=>{const d=$('#dlg');d.innerHTML=`<h3 style="margin-top:0">Mon pack d'équipe</h3><p class="mut">Un pack est un fichier privé (.txt) qui ajoute à l'appli ce qui est propre à ton équipe : cartes des tournées, modèles de fiches de patrouille, règles d'astreinte, options de la fiche d'intervention. Il se partage entre collègues (WhatsApp) et ne va jamais sur internet.</p>${P?`<p><strong>Installé :</strong> ${esc(P.titre||'')} ${P.maj?'· '+esc(P.maj):''}</p>`:'<p>Aucun pack installé.</p>'}<div class="row"><button class="p" id="pki">Importer un pack</button>${P?'<button class="bad" id="pkx">Retirer</button>':''}<button id="pkf">Fermer</button></div>`;d.showModal();$('#pkf').onclick=()=>d.close();$('#pki').onclick=()=>{d.close();$('#xpf').click()};if($('#pkx'))$('#pkx').onclick=()=>{if(confirm('Retirer le pack de ce téléphone ?')){P=null;packSave();d.close();render()}}};
   $('#xpf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAnyFile(f)};$('#xtuto').onclick=()=>go('tuto');
 }
 function importPack(o){
   const d=$('#dlg');const n=(k)=>(o[k]||[]).length;
   d.innerHTML=`<h3 style="margin-top:0">Pack reçu</h3><p><strong>${esc(o.titre||'Pack')}</strong>${o.maj?' · '+esc(o.maj):''}</p>
-  <ul class="mut">${n('cartes')?`<li>${n('cartes')} carte(s) de tournées</li>`:''}${n('tournees')?`<li>${n('tournees')} tournée(s) à ajouter</li>`:''}${n('modeles')?`<li>${n('modeles')} modèle(s) de fiche de patrouille</li>`:''}${o.regles?'<li>règles d\'astreinte de l\'équipe</li>':''}${o.fi?'<li>options de la fiche d\'intervention</li>':''}${o.planning?`<li>planning d'équipe : ${esc(o.planning.titre||'')} (${(o.planning.personnes||[]).length} agents)</li>`:''}${(o.annuaire||[]).length?`<li>${o.annuaire.length} numéros pour l'annuaire</li>`:''}</ul>
+  <ul class="mut">${n('cartes')?`<li>${n('cartes')} carte(s) de tournées</li>`:''}${n('tournees')?`<li>${n('tournees')} tournée(s) à ajouter</li>`:''}${n('modeles')?`<li>${n('modeles')} modèle(s) de fiche de patrouille</li>`:''}${o.regles?'<li>règles d\'astreinte de l\'équipe</li>':''}${o.fi?'<li>options de la fiche d\'intervention</li>':''}${o.planning?`<li>planning d'équipe : ${esc(o.planning.titre||'')} (${(o.planning.personnes||[]).length} agents)</li>`:''}${(o.annuaire||[]).length?`<li>${o.annuaire.length} numéros pour l'annuaire</li>`:''}${n('memos')?`<li>${n('memos')} mémo(s) de l'équipe</li>`:''}${o.appel?'<li>consignes du point du matin</li>':''}${o.feuille?'<li>listes de la feuille de travail</li>':''}</ul>
   ${P?`<p class="mut">Il remplace le pack actuel (${esc(P.titre||'')}${P.maj?' · '+esc(P.maj):''}).</p>`:''}
   <p class="mut">Il reste uniquement dans ce téléphone.</p>
   <div class="row"><button id="pkc">Annuler</button><button class="p" id="pko">Importer</button></div>`;
@@ -641,6 +651,15 @@ function buildTxt(from,to,inc){
   if(inc.pa){L.push(line,'FICHES DE PATROUILLE',line);
     const fp=(S.patrouilles||[]).filter(f=>inR(new Date((f.date||today())+'T12:00').getTime())).sort((a,b)=>(a.date+a.hdep).localeCompare(b.date+b.hdep));
     fp.forEach(f=>L.push('',...ficheP_txt(f).split('\n').slice(1)));if(!fp.length)L.push('(aucune fiche)');L.push('')}
+  if(inc.fe){L.push(line,'FEUILLES DE TRAVAIL',line);
+    const fe=(S.feuilles||[]).filter(f=>inR(new Date(f.date+'T12:00').getTime())).sort((a,b)=>a.date.localeCompare(b.date));
+    fe.forEach(f=>L.push(...feuilleTxt(f).split('\n').slice(0,1).map(x=>x.replace(/^📋 /,'')),...feuilleTxt(f).split('\n').slice(1).map(x=>'  '+x)));if(!fe.length)L.push('(aucune feuille)');
+    const ma=(S.matins||[]).filter(m=>inR(new Date(m.date+'T12:00').getTime())).sort((a,b)=>a.date.localeCompare(b.date));
+    if(ma.length){L.push('','POINTS DU MATIN :');ma.forEach(m=>{L.push(fD(m.date+'T12:00')+(m.appel?'  appel '+fH(m.appel):'')+(m.envoye?'  message RI '+fH(m.envoye):''));Object.entries(m.rep).forEach(([k,r])=>L.push('  '+k+' : '+r));if(m.msg)L.push('  Message au RI : '+m.msg)})}
+    L.push('')}
+  if(inc.br){L.push(line,'BROUILLON',line);
+    const no=(S.notes||[]).filter(n=>inR(n.t)).sort((a,b)=>a.t-b.t);
+    no.forEach(n=>{L.push(fDH(n.t)+(n.done?'  [fait]':'')+'  '+n.txt.replace(/\n/g,'\r\n    ')+(n.lat?'  ['+ll(n.lat,n.lon)+']':''))});if(!no.length)L.push('(aucune note)');L.push('')}
   if(inc.ci){L.push(line,'CIRCUITS',line);
     S.circuits.forEach(c=>{const ref=pass(c.ref);L.push('',c.nom.toUpperCase());
       if(ref&&ref.notes.length){L.push('  Feuille de route (parcours de référence, '+km(len(ref.points))+') :');ref.notes.forEach((n,i)=>L.push('   '+(i+1)+'. '+n.txt+'  ['+ll(n.lat,n.lon)+']'))}
@@ -676,6 +695,8 @@ function vExport(){
   <label style="display:flex;gap:8px;color:var(--ink)"><input type="checkbox" id="ias" checked style="width:22px"> Sorties d'astreinte</label>
   <label style="display:flex;gap:8px;color:var(--ink)"><input type="checkbox" id="ici" checked style="width:22px"> Circuits</label>
   <label style="display:flex;gap:8px;color:var(--ink)"><input type="checkbox" id="ipa" checked style="width:22px"> Fiches de patrouille</label>
+  <label style="display:flex;gap:8px;color:var(--ink)"><input type="checkbox" id="ife" checked style="width:22px"> Feuilles de travail et points du matin</label>
+  <label style="display:flex;gap:8px;color:var(--ink)"><input type="checkbox" id="ibr" checked style="width:22px"> Brouillon</label>
   <div class="row" style="margin-top:10px"><button class="p" id="xdl">Télécharger .TXT</button><button id="xsh">Partager…</button><button id="xcp">Copier</button></div>
   <label for="xpv">Aperçu</label><textarea id="xpv" readonly style="min-height:220px;font:13px/1.4 monospace"></textarea></div>
   <div class="card"><h3 style="margin-top:0">Tracés GPS (.GPX)</h3><p class="mut">Pour voir tes circuits sur une vraie carte (OsmAnd, Google Earth…).</p>
@@ -684,10 +705,10 @@ function vExport(){
   <div class="row"><button class="ok" id="bk">Sauvegarder (.json)</button><button id="rs">Restaurer…</button></div><input type="file" id="rf" accept=".json,application/json" hidden>
   <p class="mut" id="sz"></p></div>`;
   $('#backx').onclick=()=>go('plus');
-  const inc=()=>({pl:$('#ipl').checked,as:$('#ias').checked,ci:$('#ici').checked,pa:$('#ipa').checked});
+  const inc=()=>({pl:$('#ipl').checked,as:$('#ias').checked,ci:$('#ici').checked,pa:$('#ipa').checked,fe:$('#ife').checked,br:$('#ibr').checked});
   const rng=()=>{const f=$('#xf').value,t=$('#xt').value;return[f?new Date(f+'T00:00').getTime():0,t?new Date(t+'T23:59:59').getTime():8.64e15]};
   const pv=()=>{const [f,t]=rng();$('#xpv').value=buildTxt(f,t,inc())};
-  ['xf','xt','ipl','ias','ici','ipa'].forEach(i=>$('#'+i).onchange=pv);
+  ['xf','xt','ipl','ias','ici','ipa','ife','ibr'].forEach(i=>$('#'+i).onchange=pv);
   $('#xp').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p,now=new Date();
     $('#xt').value=today();
     if(p==='all')$('#xf').value='';else if(p==='month')$('#xf').value=m1;
@@ -996,7 +1017,9 @@ function vTuto(){
    ['À quoi sert l\'appli ?','Un carnet de bord pour les agents des routes, dans le téléphone et <strong>même sans réseau</strong> : ton <strong>planning</strong> (avec qui est d\'astreinte), tes <strong>sorties d\'astreinte</strong> et leurs fiches, tes <strong>tournées</strong> GPS avec repères, les fiches de patrouille, et un export complet le jour où tu en as besoin.'],
    ['1. Te présenter (une seule fois)','<p style="margin-top:0"><strong>Pourquoi ?</strong> Ton nom permet de retrouver <em>tes</em> jours dans les plannings du chef, il signe tes comptes rendus et fiches, et le numéro de ton chef permet d\'envoyer un compte rendu en un appui.</p><ol><li>Touche le <strong>rond en haut à droite</strong> (ou Plus → Mon profil).</li><li>Fais ton avatar (🎲 pour le hasard).</li><li><strong>Nom (plannings)</strong> : ton nom de famille <strong>écrit comme dans les tableaux</strong>, ex. <em>DUPONT</em>.</li><li>Prénom, centre, ton WhatsApp, le nom et le WhatsApp de ton chef → <strong>Enregistrer</strong>.</li></ol><p class="mut">Pas de compte, pas de mot de passe : tout reste dans ton téléphone.</p>'],
    ['2. Planning (l\'accueil)','<ul><li>En haut : <strong>Aujourd\'hui</strong> (ta mission, qui est d\'astreinte, le RI, leurs numéros).</li><li><strong>📥 Importer un planning</strong> : le fichier Excel du chef. Encore plus simple : dans WhatsApp/mail, appui long sur le fichier → <strong>Partager → Journal</strong>.</li><li>Les jours fériés sont reconnus tout seuls. Si ton équipe a un <strong>pack</strong> (fichier privé partagé entre collègues), ses règles d\'astreinte, modèles de fiches et cartes de tournées s\'ajoutent à l\'appli.</li><li><strong>+ Ajouter à la main</strong> pour tout le reste (congé, formation, réunion…).</li></ul>'],
-   ['3. Équipe','Qui fait quoi chaque jour : astreinte, RI, missions, véhicules. Tu es surligné. Appel ou WhatsApp en un appui.'],
+   ['3. Point du matin et feuille du jour','<ul><li><strong>☎ Point du matin</strong> (accueil) : tu coches l\'état des routes, tu appelles en un appui, puis tu préviens le RI par texto (RAS, salage…).</li><li><strong>📋 Feuille du jour</strong> : position, tâches, lieux/RD, véhicules. Prête à envoyer au chef.</li><li><strong>Équipe</strong> : qui fait quoi chaque jour (bouton « Toute l\'équipe » sur l\'accueil).</li></ul>'],
+   ['Brouillon','Onglet <strong>✎ Brouillon</strong> : tes petites notes datées (un PR à signaler, un rappel…). Épingle, coche quand c\'est fait, ajoute ta position.'],
+   ['Pilou 🚚','Le petit camion en bas à droite répond à tes questions : « comment enregistrer mon planning », « l\'écran reste blanc »… Les consignes de ton équipe y sont aussi.'],
    ['4. Astreinte','<ul><li><strong>● Départ astreinte</strong> (aussi sur l\'accueil) note l\'heure et la position.</li><li><strong>+ Événement</strong> : heure, lieu (RD, PR), ce qui s\'est passé, avec des raccourcis (Accident, Arbre sur chaussée, pas de blessé…).</li><li><strong>📝 Fiche d\'intervention</strong> pré-remplie (déclenchement, intervention, fin).</li><li><strong>Fin de sortie</strong> → compte rendu prêt à envoyer au chef sur WhatsApp.</li><li>Astuce : appui long sur l\'icône de l\'appli → fais glisser <strong>« Départ astreinte »</strong> sur ton écran d\'accueil.</li></ul>'],
    ['5. Tournées','Pour toute tournée répétitive (salage, patrouille, fauchage, surveillance…) : <strong>● Démarrer</strong> enregistre le trajet, <strong>+ Indication ici</strong> note un repère. Le 1<sup>er</sup> passage devient la référence : ensuite l\'appli annonce les repères et vibre. <strong>Partager</strong> une tournée à un collègue qui ne la connaît pas. Garde l\'écran allumé pendant l\'enregistrement.'],
    ['6. Plus','<strong>Fiches de patrouille</strong> (modèle de ton centre ou tes propres points), <strong>planning d\'équipe</strong>, <strong>annuaire</strong>, <strong>Export & sauvegarde</strong> (journal .TXT de tout ce que tu as noté, à sortir le jour où il y a un souci).'],
@@ -1049,6 +1072,197 @@ function surprise(){
   ${calme?'':'<div style="position:absolute;bottom:22px;left:0;font-size:44px;animation:camion 7s linear infinite">🚚💨</div>'}`;
   o.onclick=()=>o.remove();document.body.append(o);navigator.vibrate&&navigator.vibrate([80,60,80,60,200]);
 }
+/* ---------- PÉRIODES D'ASTREINTE (définies dans le pack) ---------- */
+const JLONG=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+function hm(s){const m=/(\d{1,2})\D?(\d{2})?/.exec(String(s||''));return m?(+m[1])*60+(+(m[2]||0)):0}
+function hTxt(s){const m=hm(s);return Math.floor(m/60)+'h'+(m%60?p2(m%60):'')}
+function periodes(){const p=pk('regles',{}).periodes;return Array.isArray(p)?p:[]}
+function periodeDe(ds){const L=periodes();if(!L.length)return null;const x=new Date(ds+'T12:00').getDay()*1440+720;
+  return L.find(p=>{const a=p.dj*1440+hm(p.dh),b=p.fj*1440+hm(p.fh);return a<b?(x>=a&&x<b):(x>=a||x<b)})||null}
+const perTxt=p=>'du '+JLONG[p.dj]+' '+hTxt(p.dh)+' au '+JLONG[p.fj]+' '+hTxt(p.fh);
+const estWE=ds=>{const g=new Date(ds+'T12:00').getDay();return g===0||g===6};
+function astWEseul(code){return !!(code&&S.crd&&(S.crd.astreinteWE||[]).includes(code))}
+
+/* ---------- BROUILLON ---------- */
+S.notes=S.notes||[];S.matins=S.matins||[];S.feuilles=S.feuilles||[];
+function vBrouillon(){
+  const v=$('#view');const L=[...S.notes].sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.t-a.t);
+  const ouv=L.filter(n=>!n.done),faits=L.filter(n=>n.done);
+  const item=n=>`<div class="card" style="padding:10px 12px${n.pin?';border-left:5px solid var(--acc)':''}"><div style="display:flex;gap:10px;align-items:flex-start">
+    <button class="s" data-bd="${n.id}" aria-label="${n.done?'Remettre à faire':'Marquer comme fait'}" style="flex:none;width:44px;padding:0;font-size:20px">${n.done?'☑':'☐'}</button>
+    <div style="flex:1;min-width:0"><div style="white-space:pre-wrap;overflow-wrap:anywhere;${n.done?'text-decoration:line-through;opacity:.6':''}">${esc(n.txt)}</div>
+    <div class="mut" style="font-size:13px;margin-top:2px">${fDH(n.t)}${n.lat?' · <a href="https://maps.google.com/?q='+n.lat.toFixed(5)+','+n.lon.toFixed(5)+'" target="_blank" rel="noopener" style="color:var(--acc)">📍 position</a>':''}</div></div>
+    <button class="s" data-bm="${n.id}" aria-label="Options" style="flex:none;width:44px;padding:0">⋯</button></div></div>`;
+  v.innerHTML=`<h2>Brouillon</h2>
+  <div class="card"><label for="bn" style="margin-top:0">Note rapide</label><textarea id="bn" placeholder="Une idée, un truc à signaler, un PR, un rappel pour demain…" style="min-height:76px"></textarea>
+  <div class="row" style="margin-top:8px"><button class="p" id="bok">Noter</button><label style="flex:none;display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" id="bpos" style="width:22px;height:22px"> 📍 avec ma position</label></div></div>
+  ${ouv.length?ouv.map(item).join(''):'<div class="card mut" style="text-align:center">'+PILOU(56)+'<p style="margin:6px 0 0">Rien en cours. Tout ce que tu notes ici est rangé avec la date et l\'heure.</p></div>'}
+  ${faits.length?`<details><summary class="mut" style="padding:8px 0;cursor:pointer">Faits (${faits.length})</summary>${faits.map(item).join('')}</details>`:''}`;
+  $('#bok').onclick=async()=>{const t=$('#bn').value.trim();if(!t){$('#bn').focus();return}
+    const n={id:uid(),t:Date.now(),txt:t,done:false};S.notes.push(n);save();
+    if($('#bpos').checked){$('#bok').textContent='Position…';const p=await getPos();if(p){n.lat=p.lat;n.lon=p.lon;save()}}
+    render();toast('✔ Noté')};
+  v.querySelectorAll('[data-bd]').forEach(b=>b.onclick=()=>{const n=S.notes.find(x=>x.id===b.dataset.bd);n.done=!n.done;save();render()});
+  v.querySelectorAll('[data-bm]').forEach(b=>b.onclick=()=>noteMenu(S.notes.find(x=>x.id===b.dataset.bm)));
+}
+function noteMenu(n){
+  const d=$('#dlg');d.innerHTML=`<h3 style="margin-top:0">Note du ${fDH(n.t)}</h3><textarea id="nmt" style="min-height:140px">${esc(n.txt)}</textarea>
+  <div class="grid2" style="margin-top:8px"><button class="p" id="nms">Enregistrer</button><button id="nmp">${n.pin?'Désépingler':'📌 Épingler'}</button>
+  <button id="nmw">Envoyer…</button><button class="bad" id="nmd">Supprimer</button></div><button id="nmc" style="width:100%;margin-top:8px">Fermer</button>`;
+  $('#nms').onclick=()=>{n.txt=$('#nmt').value.trim()||n.txt;save();d.close();render()};
+  $('#nmp').onclick=()=>{n.pin=!n.pin;save();d.close();render()};
+  $('#nmw').onclick=()=>{d.close();sendDialog('Envoyer la note',$('#nmt').value+(n.lat?'\n📍 https://maps.google.com/?q='+n.lat.toFixed(5)+','+n.lon.toFixed(5):''))};
+  $('#nmd').onclick=()=>{if(confirm('Supprimer cette note ?')){S.notes=S.notes.filter(x=>x!==n);save();d.close();render()}};
+  $('#nmc').onclick=()=>d.close();d.showModal();
+}
+
+/* ---------- POINT DU MATIN (appel + information du RI) ---------- */
+const APPEL_DEF={titre:'Point du matin',creneau:'',tel:'',nom:'',questions:[
+  {q:'État moyen des routes du secteur',choix:['Normal','Délicat','Difficile']},
+  {q:'Verglas / neige',choix:['Aucun','Verglas','Neige','Verglas et neige']},
+  {q:'Traitement de la chaussée en cours',choix:['Non','Oui']},
+  {q:'Altitude d\'enneigement des chaussées',saisie:'ex. 900 m'}]};
+const RI_DEF={modeles:['RAS','Salage en cours sur mon secteur','Déneigement en cours'],note:''};
+function riDuJour(){const ds=today();let n=crdRI(ds);if(!n){const R=rosterJour(ds).mine.find(([r])=>r==='RI');if(R)n=R[1][0]}return n||''}
+function vMatin(){
+  const v=$('#view'),A={...APPEL_DEF,...pk('appel',{})},RI={...RI_DEF,...pk('ri',{})},td=today();
+  let m=S.matins.find(x=>x.date===td);if(!m)m={id:uid(),date:td,t:Date.now(),rep:{},msg:''};
+  const riN=riDuJour(),riT=riN?telOf(riN):null,secteur=S.prof.centre||'mon secteur';
+  const mods=[...new Set(RI.modeles.map(x=>x.replace(/\{secteur\}/g,secteur)))];
+  const resume=()=>A.questions.map(q=>m.rep[q.q]?q.q+' : '+m.rep[q.q]:null).filter(Boolean).join('\n');
+  v.innerHTML=`<button class="s" id="mback">← Accueil</button><h2>${esc(A.titre)}</h2>
+  <div class="card"><div style="display:flex;gap:12px;align-items:center"><div style="flex:1"><div style="font-weight:800;font-size:18px">1. ${A.tel?'Appeler '+esc(A.nom||''):'Faire le point'}</div>${A.creneau?`<div style="color:var(--acc);font-weight:700">${esc(A.creneau)}</div>`:''}</div>
+  ${A.tel?`<a class="btn p" href="tel:${esc(A.tel.replace(/\s/g,''))}" id="mtel" style="flex:none;display:inline-flex;align-items:center;text-decoration:none;font-size:17px">📞 ${esc(A.tel)}</a>`:''}</div>
+  <p class="mut" style="margin:6px 0">${A.tel?'Je précise à l\'opérateur :':'Ce que je constate ce matin :'}</p>
+  ${A.questions.map((q,i)=>`<div style="margin-top:10px"><div style="font-weight:600">${esc(q.q)}</div>${q.choix?`<div class="chips" data-q="${i}">${q.choix.map(c=>`<button class="${m.rep[q.q]===c?'on':''}">${esc(c)}</button>`).join('')}</div>`:`<input data-qi="${i}" value="${esc(m.rep[q.q]||'')}" placeholder="${esc(q.saisie||'')}">`}</div>`).join('')}
+  </div>
+  <div class="card"><div style="font-weight:800;font-size:18px">2. Informer le RI</div>
+  <div style="margin:4px 0 8px">${riN?`RI du jour : <strong>${esc(riN)}</strong> ${riT?telLink(riT):'<span class="mut">(numéro inconnu)</span>'}`:'<span class="mut">RI du jour inconnu : importe le planning de ton équipe.</span>'}</div>
+  <div class="chips" id="mmod">${mods.map(x=>`<button>${esc(x)}</button>`).join('')}</div>
+  <textarea id="mmsg" placeholder="Message au RI" style="min-height:70px">${esc(m.msg)}</textarea>
+  ${RI.note?`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:15px">${esc(RI.note)}</div>`:''}
+  <div class="row" style="margin-top:8px"><a class="btn p" id="msms" style="text-align:center;text-decoration:none">✉ SMS</a><a class="btn" id="mwa" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;background:#25d366;color:#06301a">${WA_ICON} WhatsApp</a>${riT?`<a class="btn" href="tel:${esc(riT.replace(/\s/g,''))}" style="text-align:center;text-decoration:none">📞 Appeler</a>`:''}</div></div>
+  ${S.matins.filter(x=>x.date!==td).length?`<details><summary class="mut" style="padding:8px 0;cursor:pointer">Jours précédents</summary>${[...S.matins].filter(x=>x.date!==td).sort((a,b)=>b.t-a.t).slice(0,30).map(x=>`<div class="card" style="padding:10px"><strong>${fD(x.date+'T12:00')}</strong><div class="mut" style="white-space:pre-wrap;color:var(--ink)">${esc(Object.entries(x.rep).map(([k,r])=>k+' : '+r).join('\n'))}${x.msg?'\nRI : '+esc(x.msg):''}</div></div>`).join('')}</details>`:''}`;
+  const keep=()=>{m.t=Date.now();if(!S.matins.includes(m))S.matins.push(m);save()};
+  const liens=()=>{const t=$('#mmsg').value,num=riT?riT.replace(/\s/g,''):'';$('#msms').href='sms:'+num+'?body='+encodeURIComponent(t);$('#mwa').href=waUrl(riT||'',t)};
+  liens();
+  $('#mback').onclick=()=>go('planning');
+  v.querySelectorAll('[data-q]').forEach(c=>c.onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=A.questions[+c.dataset.q].q;m.rep[q]=m.rep[q]===b.textContent?'':b.textContent;if(!m.rep[q])delete m.rep[q];keep();c.querySelectorAll('button').forEach(x=>x.classList.toggle('on',m.rep[q]===x.textContent))});
+  v.querySelectorAll('[data-qi]').forEach(i=>i.onchange=()=>{const q=A.questions[+i.dataset.qi].q;if(i.value.trim())m.rep[q]=i.value.trim();else delete m.rep[q];keep()});
+  $('#mmod').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#mmsg').value=b.textContent;m.msg=b.textContent;keep();liens()};
+  $('#mmsg').oninput=()=>{m.msg=$('#mmsg').value;keep();liens()};
+  ['msms','mwa'].forEach(i=>$('#'+i).addEventListener('click',()=>{m.envoye=Date.now();keep()}));
+  if($('#mtel'))$('#mtel').addEventListener('click',()=>{m.appel=Date.now();keep()});
+}
+
+/* ---------- FEUILLE DE TRAVAIL (journée) ---------- */
+const FEUILLE_DEF={positions:['Journée','Journée continue','Heures sup.'],taches:['Viabilité hivernale','Patrouille','Intervention sur événement','Entretien des chaussées','Signalisation','Fauchage / dépendances vertes','Entretien des ouvrages','Nettoyage','Matériel / atelier','Bâtiments','Formation','Absence']};
+function vFeuille(){
+  const v=$('#view'),F={...FEUILLE_DEF,...pk('feuille',{})},ds=arg||today();
+  let f=S.feuilles.find(x=>x.date===ds);const nouvelle=!f;if(!f)f={id:uid(),date:ds,pos:'',lignes:[{tache:'',lieu:'',veh:''}]};
+  const vehs=[...new Set(S.feuilles.flatMap(x=>x.lignes.map(l=>l.veh)).filter(Boolean))],lieux=[...new Set(S.feuilles.flatMap(x=>x.lignes.map(l=>l.lieu)).filter(Boolean))];
+  v.innerHTML=`<button class="s" id="fback">← Accueil</button><h2>Feuille de travail</h2>
+  <div class="card"><label for="fdate" style="margin-top:0">Date</label><input type="date" id="fdate" value="${ds}">
+  <div style="font-weight:600;margin-top:10px">Position</div><div class="chips" id="fpos">${F.positions.map(p=>`<button class="${f.pos===p?'on':''}">${esc(p)}</button>`).join('')}</div></div>
+  <datalist id="dlv">${vehs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="dll">${lieux.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  ${f.lignes.map((l,i)=>`<div class="card" data-l="${i}"><div class="row" style="justify-content:space-between"><strong>Tâche ${i+1}</strong>${f.lignes.length>1?`<button class="s" data-ldel="${i}" style="flex:none">Retirer</button>`:''}</div>
+   <label for="ft${i}">Tâche</label><select id="ft${i}" data-k="tache"><option value="">— choisir —</option>${F.taches.map(t=>`<option${l.tache===t?' selected':''}>${esc(t)}</option>`).join('')}${l.tache&&!F.taches.includes(l.tache)?`<option selected>${esc(l.tache)}</option>`:''}</select>
+   <div class="grid2"><div><label for="fl${i}">Lieux / RD</label><input id="fl${i}" data-k="lieu" list="dll" value="${esc(l.lieu)}" placeholder="RD …"></div><div><label for="fv${i}">Véhicule</label><input id="fv${i}" data-k="veh" list="dlv" value="${esc(l.veh)}"></div></div></div>`).join('')}
+  <button id="fadd" style="width:100%">+ Ajouter une tâche</button>
+  <div class="row" style="margin-top:10px"><button class="p" id="fsend">Envoyer à mon chef</button>${nouvelle?'':'<button class="bad" id="fdel" style="flex:none">Supprimer</button>'}</div>
+  ${S.feuilles.length?`<h3>Mes feuilles</h3>${[...S.feuilles].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20).map(x=>`<button class="s" data-fo="${x.date}" style="width:100%;text-align:left;margin-bottom:6px;background:var(--card);border:1px solid var(--line)">${fD(x.date+'T12:00')} · ${esc(x.pos||'—')} · ${esc(x.lignes.map(l=>l.tache).filter(Boolean).join(', ')||'…')}</button>`).join('')}`:''}`;
+  const keep=()=>{if(!S.feuilles.includes(f))S.feuilles.push(f);save()};
+  $('#fback').onclick=()=>go('planning');
+  $('#fdate').onchange=e=>{if(e.target.value)go('feuille',e.target.value)};
+  $('#fpos').onclick=e=>{const b=e.target.closest('button');if(!b)return;f.pos=f.pos===b.textContent?'':b.textContent;keep();$('#fpos').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.textContent===f.pos))};
+  v.querySelectorAll('[data-l] [data-k]').forEach(i=>i.onchange=()=>{f.lignes[+i.closest('[data-l]').dataset.l][i.dataset.k]=i.value.trim();keep()});
+  v.querySelectorAll('[data-ldel]').forEach(b=>b.onclick=()=>{f.lignes.splice(+b.dataset.ldel,1);keep();render()});
+  $('#fadd').onclick=()=>{const p=f.lignes[f.lignes.length-1]||{};f.lignes.push({tache:'',lieu:'',veh:p.veh||''});keep();render()};
+  $('#fsend').onclick=()=>{keep();sendDialog('Feuille de travail',feuilleTxt(f))};
+  if($('#fdel'))$('#fdel').onclick=()=>{if(confirm('Supprimer la feuille du '+fD(ds+'T12:00')+' ?')){S.feuilles=S.feuilles.filter(x=>x!==f);save();go('feuille',ds)}};
+  v.querySelectorAll('[data-fo]').forEach(b=>b.onclick=()=>go('feuille',b.dataset.fo));
+}
+function feuilleTxt(f){const L=['📋 Feuille de travail du '+fD(f.date+'T12:00')+(moiNom()?' — '+moiNom():''),'Position : '+(f.pos||'—')];
+  f.lignes.filter(l=>l.tache||l.lieu||l.veh).forEach(l=>L.push('• '+(l.tache||'?')+(l.lieu?' — '+l.lieu:'')+(l.veh?' — véhicule '+l.veh:'')));return L.join('\n')}
+
+/* ---------- MÉMOS DE L'ÉQUIPE (pack) ---------- */
+function vMemos(){
+  const v=$('#view'),M=pk('memos',[]);
+  v.innerHTML=`<button class="s" id="meb">← Plus</button><h2>Mémos de l'équipe</h2>
+  ${M.length?M.map((m,i)=>`<details class="card"${arg===i?' open':''}><summary style="font-weight:700;font-size:17px;cursor:pointer">${esc(m.titre)}</summary><div style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.texte)}</div></details>`).join(''):`<div class="card" style="text-align:center">${PILOU(64)}<p>Pas encore de mémo.</p><p class="mut">Les consignes de ton équipe (numéros à appeler, horaires d'astreinte, codes…) arrivent avec le fichier envoyé par ton chef.</p></div>`}`;
+  $('#meb').onclick=()=>go('plus');
+}
+
+/* ---------- PILOU, LE PETIT CAMION QUI AIDE ---------- */
+function PILOU(s){return `<svg viewBox="0 0 120 84" width="${s}" height="${Math.round(s*.7)}" aria-hidden="true" style="display:inline-block;vertical-align:middle">
+ <rect x="4" y="48" width="14" height="22" rx="3" fill="#2a6fdb"/><rect x="2" y="66" width="20" height="5" rx="2" fill="#1b4fa8"/>
+ <rect x="16" y="22" width="40" height="44" rx="10" fill="#ff5a00"/><rect x="22" y="28" width="28" height="18" rx="5" fill="#dff1ff"/>
+ <circle cx="31" cy="37" r="3.4" fill="#16191c"/><circle cx="42" cy="37" r="3.4" fill="#16191c"/><circle cx="32.2" cy="35.8" r="1.1" fill="#fff"/><circle cx="43.2" cy="35.8" r="1.1" fill="#fff"/>
+ <path d="M30 52q6 5 12 0" stroke="#16191c" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="24" cy="51" r="2.6" fill="#ff9d6b"/><circle cx="48" cy="51" r="2.6" fill="#ff9d6b"/>
+ <rect x="30" y="14" width="14" height="8" rx="3" fill="#ffb000"/><rect x="33" y="10" width="8" height="5" rx="2" fill="#ffd34d"/>
+ <rect x="54" y="30" width="58" height="36" rx="6" fill="#e9edf0"/><path d="M60 34h46l-6 18H66z" fill="#c9d1d8"/>
+ <circle cx="70" cy="42" r="2" fill="#fff"/><circle cx="80" cy="38" r="2" fill="#fff"/><circle cx="90" cy="43" r="2" fill="#fff"/><circle cx="98" cy="38" r="2" fill="#fff"/>
+ <rect x="54" y="58" width="58" height="8" rx="3" fill="#ff5a00"/><path d="M58 62h8M74 62h8M90 62h8" stroke="#fff" stroke-width="3"/>
+ <circle cx="36" cy="70" r="10" fill="#16191c"/><circle cx="36" cy="70" r="4" fill="#9aa4ad"/><circle cx="94" cy="70" r="10" fill="#16191c"/><circle cx="94" cy="70" r="4" fill="#9aa4ad"/></svg>`}
+function FAQ(){
+  const RG=pk('regles',{}),per=periodes(),A={...APPEL_DEF,...pk('appel',{})};
+  const L=[
+  {q:'Comment enregistrer mon planning ?',k:'importer planning excel fichier chef enregistrer mettre ajouter recu xlsm',go:'planning',r:'Le plus simple : dans <strong>WhatsApp</strong> ou ton <strong>mail</strong>, fais un <strong>appui long sur le fichier</strong> envoyé par ton chef → <strong>Partager</strong> → <strong>Journal</strong>.<br>Sinon : accueil → <strong>📥 Importer un planning</strong> et choisis le fichier (Excel ou fichier d\'équipe .txt).'},
+  {q:'Mes jours n\'apparaissent pas dans le planning',k:'apparait pas vide rien jours manque trouve nom planning affiche',r:'L\'appli cherche <strong>ton nom de famille</strong> dans le planning. Vérifie dans ton profil (rond en haut à droite) que le <strong>Nom (plannings)</strong> est écrit exactement comme sur le planning du chef, puis réimporte le fichier.',act:['Ouvrir mon profil',()=>profilDialog()]},
+  {q:'Comment mettre à jour mon planning ?',k:'mise jour nouveau planning remplacer ancien semaine changement modifier',r:'Importe simplement le nouveau fichier : il <strong>remplace</strong> l\'ancien pour les mêmes jours. Tes sorties, tournées et notes ne sont pas touchées.'},
+  {q:'Comment noter un départ en astreinte ?',k:'depart astreinte sortie appel nuit commencer debut',r:'Accueil → <strong>● Départ astreinte</strong>. L\'heure et ta position sont notées tout de suite.<br>Astuce : appui long sur l\'icône de l\'appli → <strong>Départ astreinte</strong>, sans même ouvrir l\'appli.'},
+  {q:'Comment noter un accident ou un événement ?',k:'evenement accident arbre noter ajouter incident route rd vl',go:'astreinte',r:'Pendant une sortie : <strong>+ Événement</strong>. Choisis un raccourci (Accident, Arbre sur chaussée, pas de blessé…), le lieu (RD, PR), et c\'est noté avec l\'heure.'},
+  {q:'Comment remplir une fiche d\'intervention ?',k:'fiche intervention remplir formulaire papier',go:'astreinte',r:'Dans la sortie en cours : <strong>📝 Fiche d\'intervention</strong>. Elle est déjà pré-remplie avec les heures et le lieu : tu complètes et elle part avec le compte rendu.'},
+  {q:'Comment terminer la sortie et envoyer le compte rendu ?',k:'fin terminer sortie compte rendu envoyer chef whatsapp',r:'Touche <strong>■ Fin de sortie</strong> : un compte rendu est prêt. Tu peux le corriger puis l\'envoyer à ton chef sur WhatsApp en un appui.'},
+  {q:'Comment enregistrer une tournée de salage ?',k:'tournee circuit salage enregistrer trajet gps parcours patrouille demarrer',go:'circuits',r:'Onglet <strong>Tournées</strong> → choisis ou crée la tournée → <strong>● Démarrer</strong>. Le trajet s\'enregistre. Le 1<sup>er</sup> passage devient la référence. Garde l\'écran allumé.'},
+  {q:'Comment ajouter une indication sur le trajet ?',k:'indication repere tourne droite gauche pont note trajet annonce',r:'Pendant l\'enregistrement d\'une tournée : <strong>+ Indication ici</strong> (ex. « tourne à droite au pont »). Aux passages suivants, l\'appli te l\'annonce et vibre en approchant.'},
+  {q:'Comment partager une tournée à un collègue ?',k:'partager tournee collegue envoyer circuit',r:'Ouvre la tournée → <strong>Partager</strong>. Ton collègue reçoit un fichier : appui long → Partager → Journal, et il a le parcours avec tes indications.'},
+  {q:'Comment faire la fiche de patrouille ?',k:'fiche patrouille carnet points singuliers temperature verification',go:'patrouilles',r:'Plus → <strong>Fiches de patrouille</strong> → nouvelle fiche. Les points de ton secteur sont déjà listés si ton équipe a un fichier d\'équipe.'},
+  {q:A.titre+' : appeler et prévenir le RI',k:'point matin appel appeler operateur ri informer texto sms ras etat routes verglas neige',go:'matin',r:'Accueil → <strong>☎ '+esc(A.titre)+'</strong>. Tu coches l\'état des routes, tu appelles'+(A.tel?' le '+esc(A.tel):'')+', puis tu envoies un texto au RI (RAS, salage…) en un appui.'},
+  {q:'Comment remplir ma feuille de travail ?',k:'feuille travail journee tache position vehicule rd lieux',go:'feuille',r:'Accueil → <strong>📋 Feuille du jour</strong> : ta position, puis pour chaque tâche le lieu/RD et le véhicule. Les véhicules et lieux déjà utilisés sont proposés.'},
+  {q:'À quoi sert le Brouillon ?',k:'brouillon note noter idee annoter rappel memo pense bete',go:'brouillon',r:'C\'est ton carnet de notes rapides : un PR à signaler, un rappel pour demain… Chaque note est datée, tu peux l\'épingler, la cocher quand c\'est fait, ajouter ta position ou l\'envoyer.'},
+  {q:'Qui est d\'astreinte aujourd\'hui ?',k:'qui astreinte aujourd hui ri responsable collegue binome',go:'planning',r:'Sur l\'accueil, la carte <strong>Aujourd\'hui</strong> montre qui est d\'astreinte, le RI et leurs numéros. Pour toute l\'équipe : onglet <strong>Équipe</strong> (lien dans la carte).'},
+  {q:'Trouver le numéro d\'un collègue',k:'numero telephone collegue annuaire appeler contact',r:'Accueil → <strong>Annuaire</strong>. Les numéros viennent des plannings et du fichier d\'équipe.',act:['Ouvrir l\'annuaire',()=>annuaire()]},
+  {q:'Comment exporter mon journal en TXT ?',k:'export exporter txt journal fichier sortir imprimer souci preuve',go:'export',r:'Plus → <strong>Export & sauvegarde</strong> : choisis la période et ce que tu veux (planning, sorties, notes, feuilles…) puis Télécharger ou Partager.'},
+  {q:'Sauvegarder / changer de téléphone',k:'sauvegarde sauvegarder restaurer nouveau telephone perdre donnees casse',go:'export',r:'Plus → Export → <strong>Sauvegarder (.json)</strong>. Garde ce fichier (mail à toi-même, PC). Sur le nouveau téléphone : <strong>Restaurer…</strong>. ⚠ Ne vide jamais les données de Chrome sans sauvegarde : ça efface l\'appli.'},
+  {q:'Installer l\'appli sur l\'écran d\'accueil',k:'installer icone ecran accueil telecharger application chrome',r:'Ouvre le lien de l\'appli dans <strong>Chrome</strong> → menu <strong>⋮</strong> → <strong>Ajouter à l\'écran d\'accueil</strong> (ou « Installer l\'application »).'},
+  {q:'Comment mettre à jour l\'appli ?',k:'mise jour appli version nouvelle actualiser',r:'Ouvre l\'appli avec internet, ferme-la complètement, puis rouvre-la. La nouvelle version s\'installe toute seule.'},
+  {q:'L\'écran reste blanc ou ne charge pas',k:'ecran blanc charge pas bug plante bloque marche pas erreur',r:'1. Vérifie que tu as du réseau, attends 15 secondes.<br>2. Ferme l\'appli (bouton carré → glisser) et rouvre-la.<br>3. Si un message d\'erreur apparaît, fais une capture d\'écran.<br>⚠ Ne vide pas les données de Chrome : ça effacerait ton journal.'},
+  {q:'Le GPS ne marche pas',k:'gps position localisation marche pas signal precis',r:'Paramètres Android → Applis → <strong>Chrome</strong> → Autorisations → Position : <strong>Autoriser</strong> + <strong>position exacte</strong>. Et Batterie : <strong>Non restreinte</strong>, sinon l\'enregistrement s\'arrête écran éteint.'},
+  {q:'C\'est quoi le fichier d\'équipe (pack) ?',k:'pack fichier equipe chef cartes regles modeles prive',r:'Un fichier privé envoyé par ton chef (WhatsApp) : planning, numéros, cartes des tournées, règles d\'astreinte, mémos. Appui long → Partager → Journal. Il reste dans ton téléphone, jamais sur internet.'},
+  {q:'Je suis chef : préparer le fichier de l\'équipe',k:'chef equipe editeur preparer envoyer fichier agents planning',r:'Plus → <strong>Espace chef d\'équipe</strong> : tu remplis les agents, les numéros et le planning (en touchant les cases), puis tu envoies le fichier à l\'équipe.',act:['Ouvrir l\'espace chef',()=>{location.href='editeur.html'}]},
+  {q:'Mes données sont-elles sur internet ?',k:'donnees internet prive securite serveur compte confidentiel',r:'Non. Tout reste <strong>dans ton téléphone</strong> : pas de compte, pas de serveur. Rien ne part tant que tu ne l\'envoies pas toi-même.'},
+  {q:'Changer mon avatar ou mon profil',k:'avatar profil nom photo bonnet changer modifier',r:'Touche le <strong>rond en haut à droite</strong>.',act:['Ouvrir mon profil',()=>profilDialog()]}];
+  if(per.length||RG.weFin)L.push({q:'Quels sont les horaires d\'astreinte ?',k:'horaire heure astreinte fin debut week end samedi dimanche ferie periode',r:(per.length?per.map(p=>'• '+(p.nom?'<strong>'+esc(p.nom)+'</strong> : ':'')+esc(perTxt(p))).join('<br>'):'')+(RG.weFin?(per.length?'<br>':'')+'Week-end et jours fériés : astreinte jusqu\'au lendemain '+esc(RG.weFin)+'.':'')+((RG.journee||[]).length?'<br>'+RG.journee.map(x=>esc(x.texte)).join('<br>'):'')});
+  pk('faq',[]).forEach(f=>L.push({q:f.q,k:f.k||'',r:esc(f.r).replace(/\n/g,'<br>')}));
+  pk('memos',[]).forEach((m,i)=>L.push({q:m.titre,k:'memo consigne '+(m.k||''),r:esc(m.texte).replace(/\n/g,'<br>'),memo:i}));
+  return L;
+}
+const STOP=new Set('COMMENT QUOI POUR AVEC DANS EST QUE QUI LES DES UNE MON MES MAIS SUR PAR PAS JE TU IL ON FAIRE FAIT CEST QUEL QUELLE QUELS SONT OU AU AUX DU DE LA LE ET A UN'.split(' '));
+function pilouCherche(t){const W=nrm(t).replace(/[^A-Z0-9 ]/g,' ').split(' ').filter(w=>w.length>=3&&!STOP.has(w));if(!W.length)return[];
+  return FAQ().map(f=>{const K=nrm(f.q+' '+f.k).replace(/[^A-Z0-9 ]/g,' ').split(' ').filter(Boolean),T=f.memo!=null?nrm(f.r.replace(/<[^>]+>/g,' ')).replace(/[^A-Z0-9 ]/g,' ').split(' ').filter(Boolean):[];let s=0;W.forEach(w=>{if(K.includes(w))s+=2;else if(K.some(k=>k.length>=4&&(k.startsWith(w.slice(0,5))||w.startsWith(k.slice(0,5)))))s+=1;else if(T.includes(w))s+=1});return{f,s}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.f)}
+function pilou(q){
+  const d=$('#dlg'),L=FAQ();
+  d.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-end">${PILOU(84)}<div style="flex:1;background:var(--bg);border-radius:14px 14px 14px 2px;padding:10px 12px;font-size:15px">Salut${S.prof&&S.prof.prenom?' '+esc(S.prof.prenom):''} ! Moi c'est <strong>Pilou</strong>. Une question sur l'appli ?</div></div>
+  <div class="row" style="margin-top:12px"><input id="pq" placeholder="Ex. comment enregistrer mon planning" enterkeyhint="search" style="flex:1 1 60%"><button class="p" id="pgo" style="flex:none">Demander</button></div>
+  <div id="prep" style="margin-top:10px"></div>
+  <div class="mut" style="margin-top:10px">Questions fréquentes</div><div id="pl" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:34vh;overflow:auto">${L.map((f,i)=>`<button class="s" data-pf="${i}" style="text-align:left;font-weight:500;background:var(--bg)">${esc(f.q)}</button>`).join('')}</div>
+  <button id="pcl" style="width:100%;margin-top:10px">Fermer</button>`;
+  const montre=f=>{const R=$('#prep');R.innerHTML=`<div style="border:2px solid var(--acc);border-radius:14px;padding:12px"><div style="font-weight:800;margin-bottom:6px">${esc(f.q)}</div><div style="font-size:15px;line-height:1.5">${f.r}</div><div class="row" style="margin-top:10px" id="pact"></div></div>`;
+    const a=$('#pact');if(f.go)a.insertAdjacentHTML('beforeend','<button class="p" id="pgv">Y aller</button>');if(f.act)a.insertAdjacentHTML('beforeend','<button class="p" id="pac">'+esc(f.act[0])+'</button>');if(f.memo!=null)a.insertAdjacentHTML('beforeend','<button id="pme">Voir le mémo</button>');
+    if($('#pgv'))$('#pgv').onclick=()=>{d.close();go(f.go)};if($('#pac'))$('#pac').onclick=()=>{d.close();f.act[1]()};if($('#pme'))$('#pme').onclick=()=>{d.close();go('memos',f.memo)};R.scrollIntoView({block:'nearest'})};
+  const cherche=()=>{const t=$('#pq').value.trim();if(!t)return;const R=pilouCherche(t);
+    if(!R.length){$('#prep').innerHTML='<div style="background:var(--bg);border-radius:14px;padding:10px 12px">Hmm, je ne connais pas encore la réponse 🤔 Essaie avec d\'autres mots (planning, astreinte, tournée, export…) ou regarde les questions fréquentes juste en dessous.</div>';return}
+    montre(R[0]);if(R.length>1)$('#prep').insertAdjacentHTML('beforeend','<div class="mut" style="margin-top:8px">Tu voulais peut-être dire :</div>'+R.slice(1,4).map(f=>`<button class="s" data-alt="${L.indexOf(L.find(x=>x.q===f.q))}" style="width:100%;text-align:left;margin-top:6px;font-weight:500">${esc(f.q)}</button>`).join(''));
+    $('#prep').querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>montre(L[+b.dataset.alt]))};
+  $('#pgo').onclick=cherche;$('#pq').onkeydown=e=>{if(e.key==='Enter')cherche()};
+  $('#pl').onclick=e=>{const b=e.target.closest('[data-pf]');if(b)montre(L[+b.dataset.pf])};
+  $('#pcl').onclick=()=>d.close();
+  if(!d.open)d.showModal();if(q){$('#pq').value=q;cherche()}
+}
+document.body.insertAdjacentHTML('beforeend',`<button id="pilou" aria-label="Pilou, l'aide de l'appli" style="position:fixed;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:6;min-height:0;padding:4px 6px;border-radius:18px;background:var(--card);border:2px solid var(--acc);box-shadow:0 4px 14px #0004">${PILOU(52)}</button>`);
+$('#pilou').onclick=()=>pilou();
+
 /* ---------- DÉMARRAGE ---------- */
 go('planning');
 if(rec===null){const open=S.passages.find(p=>!p.fin);if(open){ // reprise après fermeture
@@ -1062,8 +1276,8 @@ if(rec===null){const open=S.passages.find(p=>!p.fin);if(open){ // reprise après
   else if(act==='fin'){const a=S.astreintes.find(x=>!x.fin);go('astreinte');
     if(!a)toast('Aucune sortie en cours');else{a.fin=Date.now();save();render();navigator.vibrate&&navigator.vibrate(300);toast('■ Fin de sortie à '+fH(a.fin)+' ('+dur(a.fin-a.debut)+')','#1f9d55');setTimeout(()=>sendDialog('Compte rendu de la sortie',crSortie(a)),600)}}
 })();
-if(!S.tutoVu&&!location.search){S.tutoVu=1;save();go('tuto')}
-else if(S.tutoVu&&!S.v2vu&&!S.nouveau&&!location.search){S.v2vu=1;save();setTimeout(()=>toast('Nouveau : le Planning est maintenant l\'accueil. Export, fiches et tuto sont dans « Plus ».'),600)}
+if(!S.tutoVu&&!location.search){S.tutoVu=1;S.v3vu=1;save();go('tuto')}
+else if(S.tutoVu&&!S.v3vu&&!location.search){S.v3vu=1;save();setTimeout(()=>pilou(),700)}
 checkShared();window.addEventListener('hashchange',()=>{if(location.hash==='#import')checkShared()});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});
   // auto-réparation : redemande la mise en mémoire des fichiers manquants
