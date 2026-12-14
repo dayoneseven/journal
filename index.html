@@ -163,9 +163,9 @@ function bindMap(m,root){root.querySelectorAll('[data-z]').forEach(b=>b.onclick=
 
 /* ---------- navigation ---------- */
 let cur='circuits',arg=null;
-function go(v,a){arretMedia();cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus',donner:'plus',qrenvoi:'plus',qrrecv:'plus'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();scrollTo(0,0)}
+function go(v,a){arretMedia();cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus',donner:'plus',qrenvoi:'plus',qrrecv:'plus',options:'plus'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();scrollTo(0,0)}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
-function render(){const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos,donner:vDonner,qrenvoi:vQrEnvoi,qrrecv:vQrRecv}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
+function render(){const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos,donner:vDonner,qrenvoi:vQrEnvoi,qrrecv:vQrRecv,options:vOptions}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
 
 /* ---------- CIRCUITS ---------- */
 function vCircuits(){
@@ -561,8 +561,9 @@ function vPlus(){
   <a href="editeur.html" style="display:flex;gap:12px;align-items:center;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;color:var(--ink);text-decoration:none;min-height:44px"><span style="font-size:24px;width:32px;text-align:center">🧑‍✈️</span><span style="flex:1"><strong>Espace chef d'équipe</strong><br><span class="mut">Préparer et envoyer le fichier de l'équipe (agents, numéros, planning)</span></span><span>›</span></a>
   <input type="file" id="xpf" accept=".txt,.json,text/plain,application/json" hidden>
   ${it('xtuto','?','Tuto','Comment utiliser l\'appli, pas à pas')}
+  ${it('xopt','⚙','Options','Couleurs, thème, taille du texte, tout remettre à zéro')}
   <p class="mut" style="text-align:center;margin-top:16px">Journal de bord · routes<br>Tes données restent dans ce téléphone : pas de compte, pas de serveur.</p>`;
-  $('#xprof').onclick=profilDialog;$('#xpat').onclick=()=>go('patrouilles');$('#xequ').onclick=()=>go('equipe');$('#xdon').onclick=()=>go('donner');$('#xrec').onclick=()=>go('qrrecv');$('#xfeu').onclick=()=>go('feuille');if($('#xmem'))$('#xmem').onclick=()=>go('memos');$('#xcrd').onclick=()=>go('crd');$('#xann').onclick=annuaire;$('#xexp').onclick=()=>go('export');
+  $('#xprof').onclick=profilDialog;$('#xpat').onclick=()=>go('patrouilles');$('#xequ').onclick=()=>go('equipe');$('#xopt').onclick=()=>go('options');$('#xdon').onclick=()=>go('donner');$('#xrec').onclick=()=>go('qrrecv');$('#xfeu').onclick=()=>go('feuille');if($('#xmem'))$('#xmem').onclick=()=>go('memos');$('#xcrd').onclick=()=>go('crd');$('#xann').onclick=annuaire;$('#xexp').onclick=()=>go('export');
   $('#xpack').onclick=()=>{const d=$('#dlg');d.innerHTML=`<h3 style="margin-top:0">Mon pack d'équipe</h3><p class="mut">Un pack est un fichier privé (.txt) qui ajoute à l'appli ce qui est propre à ton équipe : cartes des tournées, modèles de fiches de patrouille, règles d'astreinte, options de la fiche d'intervention. Il se partage entre collègues (WhatsApp) et ne va jamais sur internet.</p>${P?`<p><strong>Installé :</strong> ${esc(P.titre||'')} ${P.maj?'· '+esc(P.maj):''}</p>`:'<p>Aucun pack installé.</p>'}<div class="row"><button class="p" id="pki">Importer un pack</button>${P?'<button class="bad" id="pkx">Retirer</button>':''}<button id="pkf">Fermer</button></div>`;d.showModal();$('#pkf').onclick=()=>d.close();$('#pki').onclick=()=>{d.close();$('#xpf').click()};if($('#pkx'))$('#pkx').onclick=()=>{if(confirm('Retirer le pack de ce téléphone ?')){P=null;packSave();d.close();render()}}};
   $('#xpf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAnyFile(f)};$('#xtuto').onclick=()=>go('tuto');
 }
@@ -735,25 +736,37 @@ function vExport(){
 /* ---------- PROFIL & AVATAR ---------- */
 S.prof=S.prof||{prenom:'',wa:'',chefNom:'',chefWa:'',av:null};
 const AVO=[
+ {k:'genre',l:'Style',t:['Homme','Femme']},
  {k:'fond',l:'Fond',c:['#ff5a00','#2a7de1','#1f9d55','#a23bd1','#e0a100','#16191c','#d62828','#7a8a99']},
  {k:'peau',l:'Peau',c:['#f6d7c3','#eabf9f','#d29b74','#a86b45','#6e4429']},
- {k:'coif',l:'Coiffure',t:['Court','Long','Rasé','Bonnet','Casquette','Chauve','Crête','Bonnet rouge']},
+ {k:'coif',l:'Coiffure',t:['Court','Long','Rasé','Bonnet','Casquette','Chauve','Crête','Bonnet rouge','Queue de cheval','Chignon','Carré','Tresse','Long ondulé','Frange']},
  {k:'chev',l:'Cheveux / bonnet',c:['#1b1b1b','#5a3a22','#9a6a3a','#d9b25c','#b5411f','#9aa0a6','#f2f2f2','#2a7de1']},
- {k:'barbe',l:'Barbe',t:['Non','Courte','Longue','Moustache']},
+ {k:'barbe',l:'Barbe',t:['Non','Courte','Longue','Moustache'],homme:1},
+ {k:'maq',l:'Maquillage',t:['Non','Rouge à lèvres','Cils','Les deux']},
+ {k:'bo',l:'Boucles d\'oreilles',t:['Non','Petites','Créoles']},
  {k:'lun',l:'Lunettes',t:['Non','Oui','Soleil']},
  {k:'gilet',l:'Gilet',c:['#ff7a00','#e6f000','#2a7de1','#1f9d55']}];
-const avDef={fond:0,peau:1,coif:0,chev:1,barbe:0,lun:0,gilet:0};
+const avDef={genre:0,fond:0,peau:1,coif:0,chev:1,barbe:0,maq:0,bo:0,lun:0,gilet:0};
 function avatarSVG(a,sz){
   a=Object.assign({},avDef,a||{});const C=k=>AVO.find(o=>o.k===k).c[a[k]]||'#888';
-  const sk=C('peau'),h=C('chev'),coif=a.coif,bd=a.barbe;
+  const sk=C('peau'),h=C('chev'),coif=a.coif,fem=a.genre===1,bd=fem?0:a.barbe;
   let s=`<svg viewBox="0 0 100 100" width="${sz}" height="${sz}" aria-hidden="true"><defs><clipPath id="cl${sz}"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#cl${sz})"><rect width="100" height="100" fill="${C('fond')}"/>`;
   if(coif===1)s+=`<path d="M24 46 Q22 86 34 92 L66 92 Q78 86 76 46Z" fill="${h}"/>`;
+  if(coif===10)s+=`<path d="M23 44 Q21 70 28 74 L72 74 Q79 70 77 44Z" fill="${h}"/>`;
+  if(coif===12)s+=`<path d="M24 44 Q16 62 24 74 Q18 86 30 96 L70 96 Q82 86 76 74 Q84 62 76 44Z" fill="${h}"/>`;
+  if(coif===11)s+=`<g fill="${h}" stroke="#0002" stroke-width="1"><ellipse cx="72" cy="66" rx="5" ry="6"/><ellipse cx="73" cy="76" rx="4.6" ry="5.6"/><ellipse cx="74" cy="86" rx="4.2" ry="5.2"/></g><rect x="70" y="91" width="8" height="3" rx="1.5" fill="#d62828"/>`;
+  if(coif===8)s+=`<path d="M70 30 Q92 34 86 62 Q82 74 76 78 Q80 60 72 44Z" fill="${h}"/>`;
   s+=`<path d="M14 104 Q16 74 50 72 Q84 74 86 104Z" fill="${C('gilet')}"/><path d="M40 73 L50 90 L60 73" fill="#3a3f45"/><rect x="18" y="88" width="64" height="5" fill="#dfe3e6" opacity=".9"/><rect x="25" y="96" width="50" height="4" fill="#dfe3e6" opacity=".9"/>`;
-  s+=`<rect x="43" y="60" width="14" height="14" rx="4" fill="${sk}"/><ellipse cx="50" cy="46" rx="22" ry="25" fill="${sk}"/><ellipse cx="28" cy="48" rx="4" ry="6" fill="${sk}"/><ellipse cx="72" cy="48" rx="4" ry="6" fill="${sk}"/>`;
+  s+=`<rect x="43" y="60" width="14" height="14" rx="4" fill="${sk}"/>${fem?`<path d="M28 44 Q28 20 50 21 Q72 20 72 44 Q72 64 58 70 Q50 73 42 70 Q28 64 28 44Z" fill="${sk}"/>`:`<ellipse cx="50" cy="46" rx="22" ry="25" fill="${sk}"/>`}<ellipse cx="28" cy="48" rx="4" ry="6" fill="${sk}"/><ellipse cx="72" cy="48" rx="4" ry="6" fill="${sk}"/>`;
   if(bd===1)s+=`<path d="M29 50 Q30 72 50 73 Q70 72 71 50 Q66 62 50 62 Q34 62 29 50Z" fill="${h}" opacity=".85"/>`;
   if(bd===2)s+=`<path d="M28 48 Q28 84 50 86 Q72 84 72 48 Q66 64 50 64 Q34 64 28 48Z" fill="${h}"/>`;
   if(bd===3||bd>=1)s+=`<path d="M40 58 Q50 53 60 58 Q50 57 40 58Z" fill="${h}" stroke="${h}" stroke-width="3" stroke-linejoin="round"/>`;
-  s+=`<circle cx="41" cy="45" r="3" fill="#1b1b1b"/><circle cx="59" cy="45" r="3" fill="#1b1b1b"/><path d="M36 38 Q41 35 46 38 M54 38 Q59 35 64 38" stroke="${coif===5?'#555':h}" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M43 62 Q50 67 57 62" stroke="#7a3b2e" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  s+=`<circle cx="41" cy="45" r="3" fill="#1b1b1b"/><circle cx="59" cy="45" r="3" fill="#1b1b1b"/><path d="M36 38 Q41 35 46 38 M54 38 Q59 35 64 38" stroke="${coif===5?'#555':h}" stroke-width="${fem?1.8:2.5}" fill="none" stroke-linecap="round"/>`;
+  if(a.maq===2||a.maq===3)s+=`<path d="M38 43 l-3 -1.6 M38.6 42 l-2.2 -2.4 M62 43 l3 -1.6 M61.4 42 l2.2 -2.4" stroke="#1b1b1b" stroke-width="1.2" stroke-linecap="round"/>`;
+  s+=(a.maq===1||a.maq===3)?`<path d="M43 61.5 Q46.5 59.5 50 61 Q53.5 59.5 57 61.5 Q50 67 43 61.5Z" fill="#c2185b"/>`:`<path d="M43 62 Q50 67 57 62" stroke="#7a3b2e" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  if(fem&&!a.maq)s+=`<circle cx="35" cy="54" r="3.5" fill="#ff8a8a" opacity=".35"/><circle cx="65" cy="54" r="3.5" fill="#ff8a8a" opacity=".35"/>`;
+  if(a.bo===1)s+=`<circle cx="28" cy="55" r="2.4" fill="#ffd34d" stroke="#b8860b" stroke-width=".8"/><circle cx="72" cy="55" r="2.4" fill="#ffd34d" stroke="#b8860b" stroke-width=".8"/>`;
+  if(a.bo===2)s+=`<circle cx="27.5" cy="58" r="4.5" fill="none" stroke="#ffd34d" stroke-width="1.8"/><circle cx="72.5" cy="58" r="4.5" fill="none" stroke="#ffd34d" stroke-width="1.8"/>`;
   if(a.lun)s+=`<g fill="${a.lun===2?'#1b1b1b':'none'}" stroke="#1b1b1b" stroke-width="2.5"><circle cx="41" cy="45" r="7"/><circle cx="59" cy="45" r="7"/><path d="M48 45 H52"/></g>`;
   if(coif===0)s+=`<path d="M27 44 Q26 20 50 19 Q74 20 73 44 Q70 30 58 29 Q46 31 34 30 Q29 34 27 44Z" fill="${h}"/>`;
   if(coif===1)s+=`<path d="M26 50 Q24 18 50 17 Q76 18 74 50 Q72 30 50 28 Q30 30 26 50Z" fill="${h}"/>`;
@@ -762,12 +775,17 @@ function avatarSVG(a,sz){
   if(coif===4)s+=`<path d="M26 38 Q26 16 50 15 Q74 16 74 38Z" fill="${h}"/><path d="M50 36 Q78 33 90 39 Q78 42 50 40Z" fill="${h}" stroke="#0003" stroke-width="1.5"/>`;
   if(coif===7)s+=`<path d="M25 42 Q24 12 50 11 Q76 12 75 42Z" fill="#d62828"/><path d="M33 20 Q42 14 52 15" stroke="#ff6b6b" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/><rect x="23" y="35" width="54" height="10" rx="5" fill="#b71c1c"/><path d="M27 38 H73" stroke="#ffffff" stroke-width="1.2" opacity=".35" stroke-dasharray="3 3"/><circle cx="50" cy="10" r="8" fill="#ffffff" stroke="#d9d9d9" stroke-width="1.5"/><circle cx="47" cy="8" r="2.5" fill="#ffffff"/>`;
   if(coif===6)s+=`<path d="M42 30 Q44 6 50 4 Q56 6 58 30 Q50 26 42 30Z" fill="${h}"/>`;
+  if(coif===8||coif===11)s+=`<path d="M27 44 Q25 18 50 17 Q75 18 73 44 Q70 28 50 27 Q32 28 27 44Z" fill="${h}"/>${coif===8?`<rect x="67" y="27" width="7" height="6" rx="2" fill="#d62828" transform="rotate(25 70 30)"/>`:''}`;
+  if(coif===9)s+=`<path d="M27 44 Q25 19 50 18 Q75 19 73 44 Q70 28 50 27 Q32 28 27 44Z" fill="${h}"/><circle cx="50" cy="13" r="10" fill="${h}" stroke="#0002" stroke-width="1"/><path d="M43 12 Q50 7 57 12" stroke="#0003" stroke-width="1.2" fill="none"/>`;
+  if(coif===10)s+=`<path d="M25 50 Q23 17 50 16 Q77 17 75 50 Q73 34 64 30 Q50 34 36 30 Q27 34 25 50Z" fill="${h}"/><path d="M36 30 Q50 26 64 30 L64 34 Q50 30 36 34Z" fill="${h}"/>`;
+  if(coif===12)s+=`<path d="M26 50 Q22 16 50 15 Q78 16 74 50 Q73 28 56 27 Q44 33 30 32 Q27 38 26 50Z" fill="${h}"/>`;
+  if(coif===13)s+=`<path d="M26 50 Q24 17 50 16 Q76 17 74 50 Q72 40 70 36 L30 36 Q28 40 26 50Z" fill="${h}"/><path d="M30 36 Q34 30 40 37 Q45 30 50 37 Q55 30 60 37 Q65 30 70 36 L70 32 L30 32Z" fill="${h}"/><path d="M24 46 Q22 80 32 86 L36 60Z M76 46 Q78 80 68 86 L64 60Z" fill="${h}"/>`;
   return s+'</g></svg>';
 }
 function drawMe(){$('#me').innerHTML=avatarSVG(S.prof.av,38)}
 function profilDialog(){
   const d=$('#dlg'),p=S.prof,a=Object.assign({},avDef,p.av||{});
-  const opts=()=>AVO.map(o=>`<label style="margin-top:10px">${o.l}</label><div class="chips">${(o.c||o.t).map((v,i)=>o.c?`<button type="button" data-k="${o.k}" data-i="${i}" aria-label="${o.l} ${i+1}" style="width:40px;min-height:40px;padding:0;background:${v};${a[o.k]===i?'outline:3px solid var(--acc);outline-offset:2px':''}"></button>`:`<button type="button" data-k="${o.k}" data-i="${i}" style="${a[o.k]===i?'background:var(--acc);color:#fff':''}">${v}</button>`).join('')}</div>`).join('');
+  const opts=()=>AVO.filter(o=>!(o.homme&&a.genre===1)).map(o=>`<label style="margin-top:10px">${o.l}</label><div class="chips">${(o.c||o.t).map((v,i)=>o.c?`<button type="button" data-k="${o.k}" data-i="${i}" aria-label="${o.l} ${i+1}" style="width:40px;min-height:40px;padding:0;background:${v};${a[o.k]===i?'outline:3px solid var(--acc);outline-offset:2px':''}"></button>`:`<button type="button" data-k="${o.k}" data-i="${i}" style="${a[o.k]===i?'background:var(--acc);color:#fff':''}">${v}</button>`).join('')}</div>`).join('');
   d.innerHTML=`<h3 style="margin-top:0">Mon profil</h3>
   <div style="display:flex;gap:14px;align-items:center"><div id="avp"></div><div style="flex:1"><button type="button" id="rnd" class="s" style="width:100%">🎲 Au hasard</button></div></div>
   <div id="avo">${opts()}</div>
@@ -778,8 +796,8 @@ function profilDialog(){
   <p class="mut">Ces numéros servent aux boutons « WhatsApp » (compte rendu de sortie, annuaire). Rien n'est envoyé sans que tu appuies sur Envoyer dans WhatsApp.</p>
   <div class="row"><button id="pfc">Annuler</button><button class="p" id="pfo">Enregistrer</button></div>`;
   const pv=()=>{$('#avp').innerHTML=avatarSVG(a,96)};pv();
-  const bind=()=>d.querySelectorAll('#avo [data-k]').forEach(b=>b.onclick=()=>{a[b.dataset.k]=+b.dataset.i;$('#avo').innerHTML=opts();bind();pv()});bind();
-  $('#rnd').onclick=()=>{AVO.forEach(o=>a[o.k]=Math.floor(Math.random()*(o.c||o.t).length));$('#avo').innerHTML=opts();bind();pv()};
+  const bind=()=>d.querySelectorAll('#avo [data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,i=+b.dataset.i;if(k==='genre'&&a.genre!==i){if(i===1){a.barbe=0;if(a.coif===0||a.coif===2||a.coif===5||a.coif===6)a.coif=8}else if(a.coif>=8)a.coif=0}a[k]=i;$('#avo').innerHTML=opts();bind();pv()});bind();
+  $('#rnd').onclick=()=>{const g=a.genre;AVO.forEach(o=>a[o.k]=Math.floor(Math.random()*(o.c||o.t).length));a.genre=g;if(g===1){a.barbe=0;a.coif=[1,8,9,10,11,12,13,3,7][Math.floor(Math.random()*9)]}else{a.maq=0;a.bo=Math.random()<.85?0:a.bo;if(a.coif>=8)a.coif=Math.floor(Math.random()*8)}$('#avo').innerHTML=opts();bind();pv()};
   $('#pfc').onclick=()=>d.close();
   $('#pfo').onclick=()=>{p.av=a;p.prenom=$('#pf1').value.trim();S.moi=$('#pf2').value.trim();p.wa=$('#pf3').value.trim();p.chefNom=$('#pf4').value.trim();p.chefWa=$('#pf5').value.trim();p.centre=$('#pf6').value.trim();if(S.crd)crdApply();save();drawMe();d.close();render()};
   d.showModal();
@@ -1177,6 +1195,50 @@ async function vQrRecv(){
   boucle();
 }
 
+/* ---------- OPTIONS : apparence et remise à zéro ---------- */
+const ACCENTS=[['Orange','#ff5a00'],['Bleu','#2a6fdb'],['Vert','#1f9d55'],['Violet','#8e44d6'],['Rouge','#d62828'],['Rose','#e0457b'],['Turquoise','#0f9aa8'],['Jaune','#d99a00']];
+const BARRES=[['Noir','#16191c'],['Bleu nuit','#14284b'],['Vert sapin','#123a2a'],['Bordeaux','#4a1420'],['Gris','#3a434c']];
+function uiApply(){const u=S.ui||{},r=document.documentElement;
+  r.style.setProperty('--acc',u.acc||'#ff5a00');r.style.colorScheme=u.theme==='clair'?'light':u.theme==='sombre'?'dark':'light dark';
+  const bar=u.bar||'#16191c';document.querySelector('header').style.background=bar;document.querySelector('nav').style.background=bar;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bar;
+  document.body.style.zoom=u.taille==='grand'?'1.12':u.taille==='tgrand'?'1.25':'';
+  const pl=document.getElementById('pilou');if(pl)pl.style.display=u.pilou===false?'none':''}
+function vOptions(){
+  const v=$('#view'),u=S.ui=S.ui||{};
+  const ch=(id,list,val,lab)=>`<div class="chips" id="${id}">${list.map(([l,c])=>`<button data-v="${c}" class="${(val||list[0][1])===c?'on':''}" ${lab?`aria-label="${l}" style="width:44px;min-height:44px;padding:0;background:${c};${(val||list[0][1])===c?'outline:3px solid var(--ink);outline-offset:2px':''}"`:''}>${lab?'':esc(l)}</button>`).join('')}</div>`;
+  v.innerHTML=`<button class="s" id="oback">← Plus</button><h2>Options</h2>
+  <div class="card"><h3 style="margin-top:0">Apparence</h3>
+  <label>Couleur principale</label>${ch('oacc',ACCENTS,u.acc,1)}
+  <label>Barre du haut et du bas</label>${ch('obar',BARRES,u.bar,1)}
+  <label>Thème</label>${ch('othe',[['Automatique','auto'],['Clair','clair'],['Sombre','sombre']],u.theme)}
+  <label>Taille du texte</label>${ch('otai',[['Normale','normal'],['Grande','grand'],['Très grande','tgrand']],u.taille)}
+  <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:12px"><input type="checkbox" id="opil" ${u.pilou===false?'':'checked'} style="width:24px;height:24px"> Afficher Pilou (le petit camion d'aide)</label>
+  <button class="s" id="odef" style="margin-top:12px">Couleurs d'origine</button></div>
+  <div class="card"><h3 style="margin-top:0">Aide</h3><div class="row"><button id="otuto">Revoir le tuto</button><button id="opilou">Parler à Pilou</button></div></div>
+  <div class="card" style="border:2px solid var(--bad)"><h3 style="margin-top:0;color:var(--bad)">Tout supprimer et repartir à zéro</h3>
+  <p class="mut" style="color:var(--ink)">Efface <strong>tout</strong> sur ce téléphone : profil, plannings, sorties d'astreinte, tournées et tracés, fiches, notes, feuilles, fichier d'équipe et options. L'appli redémarre comme neuve.</p>
+  <p class="mut">Conseil : fais d'abord une sauvegarde, au cas où.</p>
+  <div class="row"><button class="ok" id="osav">Sauvegarder d'abord</button><button class="bad" id="oraz">Tout supprimer…</button></div></div>`;
+  const set=(k,x)=>{if(x==null)delete u[k];else u[k]=x;save();uiApply();vOptions()};
+  $('#oback').onclick=()=>go('plus');
+  [['oacc','acc'],['obar','bar'],['othe','theme'],['otai','taille']].forEach(([id,k])=>$('#'+id).onclick=e=>{const b=e.target.closest('button');if(b)set(k,b.dataset.v)});
+  $('#opil').onchange=e=>set('pilou',e.target.checked?null:false);
+  $('#odef').onclick=()=>{delete u.acc;delete u.bar;set('theme',null)};
+  $('#otuto').onclick=()=>go('tuto');$('#opilou').onclick=()=>pilou();
+  $('#osav').onclick=()=>go('export');
+  $('#oraz').onclick=()=>{const d=$('#dlg');d.innerHTML=`<h3 style="margin-top:0;color:var(--bad)">Tout supprimer ?</h3><p>Cette action ne peut pas être annulée. Sans sauvegarde, tes sorties, tournées et notes seront perdues.</p>
+    <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="razed" style="width:22px;height:22px"> Effacer aussi l'Espace chef d'équipe de ce téléphone</label>
+    <label for="razt">Pour confirmer, écris <strong>SUPPRIMER</strong></label><input id="razt" autocomplete="off" autocapitalize="characters">
+    <div class="row" style="margin-top:10px"><button id="razn">Annuler</button><button class="bad" id="razo" disabled>Tout supprimer</button></div>`;
+    $('#razt').oninput=e=>{$('#razo').disabled=nrm(e.target.value)!=='SUPPRIMER'};
+    $('#razn').onclick=()=>d.close();
+    $('#razo').onclick=async()=>{arretMedia();if(rec){try{stopRec()}catch(e){}}try{localStorage.removeItem('jdb_v1');localStorage.removeItem('jdb_pack');if($('#razed').checked)localStorage.removeItem('jdb_editeur')}catch(e){}
+      try{if('caches' in window)await caches.delete('jdb-share')}catch(e){}
+      S=null;location.replace(location.pathname)};
+    d.showModal()};
+}
+
 /* ---------- POSTE DE CONTRÔLE (défini dans le fichier d'équipe) ---------- */
 function pcCarte(){const c=pk('pc',null);if(!c||!c.tel)return '';const t=String(c.tel).replace(/\s/g,'');
   return `<div class="card" style="display:flex;gap:12px;align-items:center;border-left:5px solid #2a6fdb"><div style="flex:1;min-width:0"><div class="mut" style="font-size:13px;text-transform:uppercase;letter-spacing:.4px">${esc(c.role||'Poste de contrôle')}</div><div style="font-weight:800;font-size:19px">${esc(c.nom||'')}</div>${c.note?`<div class="mut">${esc(c.note)}</div>`:''}</div><a class="btn" href="tel:${esc(t)}" style="flex:none;display:inline-flex;align-items:center;gap:6px;text-decoration:none;background:#2a6fdb;color:#fff;font-size:17px">📞 ${esc(c.tel)}</a></div>`}
@@ -1363,6 +1425,7 @@ function pilou(q){
 }
 document.body.insertAdjacentHTML('beforeend',`<button id="pilou" aria-label="Pilou, l'aide de l'appli" style="position:fixed;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:6;min-height:0;padding:4px 6px;border-radius:18px;background:var(--card);border:2px solid var(--acc);box-shadow:0 4px 14px #0004">${PILOU(52)}</button>`);
 $('#pilou').onclick=()=>pilou();
+uiApply();
 
 /* ---------- DÉMARRAGE ---------- */
 go('planning');
