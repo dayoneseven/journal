@@ -163,9 +163,9 @@ function bindMap(m,root){root.querySelectorAll('[data-z]').forEach(b=>b.onclick=
 
 /* ---------- navigation ---------- */
 let cur='circuits',arg=null;
-function go(v,a){cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();scrollTo(0,0)}
+function go(v,a){arretMedia();cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus',donner:'plus',qrenvoi:'plus',qrrecv:'plus'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();scrollTo(0,0)}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
-function render(){const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
+function render(){const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos,donner:vDonner,qrenvoi:vQrEnvoi,qrrecv:vQrRecv}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
 
 /* ---------- CIRCUITS ---------- */
 function vCircuits(){
@@ -549,6 +549,8 @@ function vPlus(){
   v.innerHTML=`<h2>Plus</h2>
   <div class="card" style="display:flex;gap:14px;align-items:center;cursor:pointer" id="xprof">${avatarSVG(S.prof.av,56)}<div style="flex:1"><strong style="font-size:18px">${esc(moiNom()||'Mon profil')}</strong><div class="mut">${esc(S.prof.centre||'Touche pour compléter ton profil')}</div></div><span>›</span></div>
   ${pk('memos',[]).length?it('xmem','📌','Mémos de l\'équipe',pk('memos',[]).length+' consigne(s) : '+esc(pk('memos',[]).slice(0,3).map(m=>m.titre).join(', '))):''}
+  ${it('xdon','🤝','Donner l\'équipe à un collègue','Planning, numéros, tournées : par fichier ou code QR')}
+  ${it('xrec','📷','Recevoir d\'un collègue','Scanner ses codes QR')}
   ${it('xequ','☷','Équipe','Qui fait quoi chaque jour')}
   ${it('xfeu','📋','Feuille de travail','Position, tâches, lieux et véhicules de la journée')}
   ${it('xpat','🧭','Fiches de patrouille','Carnet de patrouille, points singuliers, températures')}
@@ -560,19 +562,19 @@ function vPlus(){
   <input type="file" id="xpf" accept=".txt,.json,text/plain,application/json" hidden>
   ${it('xtuto','?','Tuto','Comment utiliser l\'appli, pas à pas')}
   <p class="mut" style="text-align:center;margin-top:16px">Journal de bord · routes<br>Tes données restent dans ce téléphone : pas de compte, pas de serveur.</p>`;
-  $('#xprof').onclick=profilDialog;$('#xpat').onclick=()=>go('patrouilles');$('#xequ').onclick=()=>go('equipe');$('#xfeu').onclick=()=>go('feuille');if($('#xmem'))$('#xmem').onclick=()=>go('memos');$('#xcrd').onclick=()=>go('crd');$('#xann').onclick=annuaire;$('#xexp').onclick=()=>go('export');
+  $('#xprof').onclick=profilDialog;$('#xpat').onclick=()=>go('patrouilles');$('#xequ').onclick=()=>go('equipe');$('#xdon').onclick=()=>go('donner');$('#xrec').onclick=()=>go('qrrecv');$('#xfeu').onclick=()=>go('feuille');if($('#xmem'))$('#xmem').onclick=()=>go('memos');$('#xcrd').onclick=()=>go('crd');$('#xann').onclick=annuaire;$('#xexp').onclick=()=>go('export');
   $('#xpack').onclick=()=>{const d=$('#dlg');d.innerHTML=`<h3 style="margin-top:0">Mon pack d'équipe</h3><p class="mut">Un pack est un fichier privé (.txt) qui ajoute à l'appli ce qui est propre à ton équipe : cartes des tournées, modèles de fiches de patrouille, règles d'astreinte, options de la fiche d'intervention. Il se partage entre collègues (WhatsApp) et ne va jamais sur internet.</p>${P?`<p><strong>Installé :</strong> ${esc(P.titre||'')} ${P.maj?'· '+esc(P.maj):''}</p>`:'<p>Aucun pack installé.</p>'}<div class="row"><button class="p" id="pki">Importer un pack</button>${P?'<button class="bad" id="pkx">Retirer</button>':''}<button id="pkf">Fermer</button></div>`;d.showModal();$('#pkf').onclick=()=>d.close();$('#pki').onclick=()=>{d.close();$('#xpf').click()};if($('#pkx'))$('#pkx').onclick=()=>{if(confirm('Retirer le pack de ce téléphone ?')){P=null;packSave();d.close();render()}}};
   $('#xpf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAnyFile(f)};$('#xtuto').onclick=()=>go('tuto');
 }
 function importPack(o){
   const d=$('#dlg');const n=(k)=>(o[k]||[]).length;
   d.innerHTML=`<h3 style="margin-top:0">Pack reçu</h3><p><strong>${esc(o.titre||'Pack')}</strong>${o.maj?' · '+esc(o.maj):''}</p>
-  <ul class="mut">${n('cartes')?`<li>${n('cartes')} carte(s) de tournées</li>`:''}${n('tournees')?`<li>${n('tournees')} tournée(s) à ajouter</li>`:''}${n('modeles')?`<li>${n('modeles')} modèle(s) de fiche de patrouille</li>`:''}${o.regles?'<li>règles d\'astreinte de l\'équipe</li>':''}${o.fi?'<li>options de la fiche d\'intervention</li>':''}${o.planning?`<li>planning d'équipe : ${esc(o.planning.titre||'')} (${(o.planning.personnes||[]).length} agents)</li>`:''}${(o.annuaire||[]).length?`<li>${o.annuaire.length} numéros pour l'annuaire</li>`:''}${n('memos')?`<li>${n('memos')} mémo(s) de l'équipe</li>`:''}${o.appel?'<li>consignes du point du matin</li>':''}${o.pc?'<li>numéro du poste de contrôle</li>':''}${o.feuille?'<li>listes de la feuille de travail</li>':''}</ul>
+  <ul class="mut">${n('cartes')?`<li>${n('cartes')} carte(s) de tournées</li>`:''}${n('tournees')?`<li>${n('tournees')} tournée(s) à ajouter</li>`:''}${n('modeles')?`<li>${n('modeles')} modèle(s) de fiche de patrouille</li>`:''}${o.regles?'<li>règles d\'astreinte de l\'équipe</li>':''}${o.fi?'<li>options de la fiche d\'intervention</li>':''}${o.planning?`<li>planning d'équipe : ${esc(o.planning.titre||'')} (${(o.planning.personnes||[]).length} agents)</li>`:''}${(o.annuaire||[]).length?`<li>${o.annuaire.length} numéros pour l'annuaire</li>`:''}${n('memos')?`<li>${n('memos')} mémo(s) de l'équipe</li>`:''}${o.appel?'<li>consignes du point du matin</li>':''}${o.pc?'<li>numéro du poste de contrôle</li>':''}${o.leger?'<li>sans les cartes des tournées'+(P&&(P.cartes||[]).length?' (tu gardes les tiennes)':' (demande le fichier complet pour les avoir)')+'</li>':''}${o.feuille?'<li>listes de la feuille de travail</li>':''}</ul>
   ${P?`<p class="mut">Il remplace le pack actuel (${esc(P.titre||'')}${P.maj?' · '+esc(P.maj):''}).</p>`:''}
   <p class="mut">Il reste uniquement dans ce téléphone.</p>
   <div class="row"><button id="pkc">Annuler</button><button class="p" id="pko">Importer</button></div>`;
   $('#pkc').onclick=()=>d.close();
-  $('#pko').onclick=()=>{const old=P;const {planning,annuaire,...pack}=o;P=pack;if(!packSave()){P=old;return}d.close();
+  $('#pko').onclick=()=>{const old=P;const {planning,annuaire,leger,...pack}=o;if(leger&&!(pack.cartes||[]).length&&old&&(old.cartes||[]).length)pack.cartes=old.cartes;P=pack;if(!packSave()){P=old;return}d.close();
     if(planning&&planning.jours){const oldp=S.crd;S.crd=planning;crdContacts(oldp);crdApply()}
     if(annuaire&&annuaire.length){S.contacts=S.contacts||{};annuaire.forEach(c=>{if(c&&c.nom&&c.tel)S.contacts[nrm(c.nom)]={nom:c.nom,tel:c.tel,src:'pack'}})}
     if((pack.tournees||[]).length)presetPack();save();
@@ -1083,6 +1085,98 @@ const perTxt=p=>'du '+JLONG[p.dj]+' '+hTxt(p.dh)+' au '+JLONG[p.fj]+' '+hTxt(p.f
 const estWE=ds=>{const g=new Date(ds+'T12:00').getDay();return g===0||g===6};
 function astWEseul(code){return !!(code&&S.crd&&(S.crd.astreinteWE||[]).includes(code))}
 
+/* ---------- DONNER L'ÉQUIPE À UN COLLÈGUE (fichier ou codes QR) ---------- */
+let qrT=null,camStop=null;
+function arretMedia(){if(qrT){clearInterval(qrT);qrT=null}if(camStop){try{camStop()}catch(e){}camStop=null}}
+function packPartage(avecCartes){
+  const base=P?{...P}:{};if(!avecCartes)delete base.cartes;
+  const ann=Object.values(S.contacts||{}).filter(c=>c&&c.nom&&c.tel).map(c=>({nom:c.nom,tel:c.tel}));
+  const o={...base,type:'jdb-pack',v:1,titre:(P&&P.titre)||(S.crd&&S.crd.titre)||'Équipe',maj:(P&&P.maj)||today(),annuaire:ann};
+  if(S.crd)o.planning=S.crd;else delete o.planning;
+  if(!avecCartes&&P&&(P.cartes||[]).length)o.leger=1;
+  return o;
+}
+function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector('script[data-s="'+src+'"]'))return res();const s=document.createElement('script');s.src=src;s.dataset.s=src;s.onload=res;s.onerror=()=>rej(new Error(src));document.head.append(s)})}
+async function zipB64(str){const cs=new Blob([str]).stream().pipeThrough(new CompressionStream('deflate-raw'));const u=new Uint8Array(await new Response(cs).arrayBuffer());let b='';for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b)}
+async function unzipB64(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(ds).text()}
+function qrSvg(txt){const q=qrcode(0,'L');q.addData(txt);q.make();return q.createSvgTag({cellSize:4,margin:4,scalable:true,alt:'Code QR'})}
+const APP_URL='https://dayoneseven.github.io/journal/';
+function resumePack(o){const L=[];const pl=o.planning,j=pl?Object.keys(pl.jours||{}).sort():[];
+  if(pl)L.push((pl.personnes||[]).length+' agents · planning'+(j.length?' du '+fD(j[0]+'T12:00')+' au '+fD(j[j.length-1]+'T12:00'):''));
+  if((o.annuaire||[]).length)L.push(o.annuaire.length+' numéros');
+  if((o.tournees||[]).length)L.push(o.tournees.length+' tournée(s)'+((o.cartes||[]).length?' avec '+o.cartes.length+' carte(s)':''));
+  if((o.memos||[]).length)L.push(o.memos.length+' mémo(s)');
+  if(o.regles||o.appel||o.pc||o.modeles)L.push('consignes, règles et fiches de l\'équipe');
+  return L}
+function vDonner(){
+  const v=$('#view'),rien=!P&&!S.crd&&!Object.keys(S.contacts||{}).length,complet=packPartage(true),leger=packPartage(false);
+  v.innerHTML=`<button class="s" id="dback">← Plus</button><h2>Donner l'équipe à un collègue</h2>
+  <div class="card"><div style="font-weight:800;font-size:18px">1. Il installe l'appli</div>
+  <p class="mut" style="margin:4px 0 8px">Il scanne ce code avec l'appareil photo, ouvre le lien dans Chrome, puis menu ⋮ → Installer l'application.</p>
+  <div id="dqa" style="width:min(62vw,230px);margin:auto;background:#fff;border-radius:12px;padding:6px"></div>
+  <p style="text-align:center;margin:6px 0 0;font-weight:600">${esc(APP_URL.replace('https://',''))}</p></div>
+  ${rien?`<div class="card">Tu n'as encore ni planning d'équipe, ni numéros à donner. Importe d'abord le fichier envoyé par ton chef.</div>`:`
+  <div class="card"><div style="font-weight:800;font-size:18px">2. Tu lui donnes l'équipe</div>
+  <ul class="mut" style="color:var(--ink);margin:6px 0">${resumePack(complet).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <h3>Par code QR — face à face</h3><p class="mut" style="margin-top:0">Il ouvre l'appli → <strong>Plus → Recevoir d'un collègue</strong> et vise ton écran.${leger.leger?' Les cartes des tournées sont trop lourdes pour les codes QR : envoie-les par fichier.':''}</p>
+  <button class="p" id="dqr" style="width:100%">Afficher les codes QR</button>
+  <h3>Par fichier — WhatsApp, mail, Bluetooth</h3><p class="mut" style="margin-top:0">Fichier complet${(complet.cartes||[]).length?', cartes comprises':''} (${Math.round(JSON.stringify(complet).length/1024)} Ko). Il fait : appui long sur le fichier → Partager → Journal.</p>
+  <button id="dfi" style="width:100%">Envoyer le fichier</button>
+  <p class="mut" style="margin-top:10px">🔒 Il y a les numéros et les plannings de tes collègues : donne-le seulement aux agents de ton équipe.</p></div>`}`;
+  $('#dback').onclick=()=>go('plus');
+  loadScript('qrgen.min.js').then(()=>{$('#dqa').innerHTML=qrSvg(APP_URL)}).catch(()=>{$('#dqa').outerHTML='<p class="mut">Code QR indisponible hors ligne.</p>'});
+  if($('#dfi'))$('#dfi').onclick=()=>share('Equipe_'+(complet.titre||'equipe').split('—')[0].trim().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'').slice(0,30)+'_'+today()+'.txt',JSON.stringify(complet),'text/plain');
+  if($('#dqr'))$('#dqr').onclick=()=>go('qrenvoi');
+}
+async function vQrEnvoi(){
+  const v=$('#view');v.innerHTML=`<button class="s" id="qback">← Retour</button><h2>Fais scanner ton écran</h2><p class="mut">Préparation…</p>`;$('#qback').onclick=()=>go('donner');
+  let data;try{await loadScript('qrgen.min.js');data=await zipB64(JSON.stringify(packPartage(false)))}catch(e){v.innerHTML+=`<div class="card">Impossible de créer les codes ici (${esc(e.message||e)}). Utilise l'envoi par fichier.</div>`;return}
+  if(cur!=='qrenvoi')return;
+  const id=Math.random().toString(36).slice(2,6),T=650,n=Math.ceil(data.length/T),fr=[...Array(n)].map((_,i)=>qrSvg('JDB:'+id+':'+i+':'+n+':'+data.slice(i*T,(i+1)*T)));
+  v.innerHTML=`<button class="s" id="qback">← Retour</button><h2 style="margin-bottom:4px">Fais scanner ton écran</h2>
+  <p class="mut" style="margin:0 0 10px">Ton collègue : <strong>Plus → Recevoir d'un collègue</strong>, puis il vise ce code jusqu'à 100 %. Les codes défilent tout seuls.</p>
+  <div id="qbox" style="width:min(92vw,440px);margin:auto;background:#fff;border-radius:14px;padding:6px" role="img" aria-label="Codes QR qui défilent"></div>
+  <div style="text-align:center;margin:8px 0;font-weight:700" id="qnum"></div>
+  <div class="row"><button id="qlent">Plus lent</button><button id="qpause">Pause</button></div>
+  <p class="mut">Astuce : monte la luminosité de ton écran, garde les téléphones à 20–30 cm.</p>`;
+  $('#qback').onclick=()=>go('donner');wakeOn();
+  let i=0,dt=450,pause=false;const show=()=>{$('#qbox').innerHTML=fr[i];$('#qnum').textContent='Code '+(i+1)+' / '+n};
+  const start=()=>{if(qrT)clearInterval(qrT);qrT=setInterval(()=>{if(pause)return;i=(i+1)%n;show()},dt)};show();start();
+  $('#qlent').onclick=()=>{dt=dt>500?450:1100;$('#qlent').textContent=dt>500?'Plus rapide':'Plus lent';start()};
+  $('#qpause').onclick=()=>{pause=!pause;$('#qpause').textContent=pause?'Reprendre':'Pause'};
+}
+async function vQrRecv(){
+  const v=$('#view');
+  v.innerHTML=`<button class="s" id="rback">← Plus</button><h2>Recevoir d'un collègue</h2>
+  <p class="mut" style="margin-top:0">Ton collègue ouvre <strong>Plus → Donner l'équipe à un collègue → Afficher les codes QR</strong>. Vise son écran et attends 100 %.</p>
+  <div style="position:relative;width:min(92vw,440px);margin:auto;aspect-ratio:1;background:#000;border-radius:14px;overflow:hidden"><video id="rvid" playsinline muted style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:12%;border:3px solid #ffffffaa;border-radius:12px;pointer-events:none"></div></div>
+  <div style="margin:10px 0 4px;height:14px;border-radius:7px;background:var(--line);overflow:hidden"><div id="rbar" style="height:100%;width:0;background:var(--ok);transition:width .2s"></div></div>
+  <div id="rst" style="text-align:center;font-weight:700">Démarrage de la caméra…</div>
+  <p class="mut" style="text-align:center">Pas de caméra ? Demande-lui plutôt le fichier : appui long → Partager → Journal.</p>`;
+  $('#rback').onclick=()=>go('plus');
+  const st=t=>{if($('#rst'))$('#rst').textContent=t};
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:1280}},audio:false})}catch(e){st('Caméra refusée ou indisponible. Autorise la caméra pour Chrome, ou utilise le fichier.');return}
+  if(cur!=='qrrecv'){stream.getTracks().forEach(t=>t.stop());return}
+  const vid=$('#rvid');vid.srcObject=stream;await vid.play().catch(()=>{});
+  let stop=false;camStop=()=>{stop=true;stream.getTracks().forEach(t=>t.stop())};
+  let det=null;if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}}
+  if(!det){try{await loadScript('jsqr.min.js')}catch(e){st('Lecteur QR indisponible hors ligne : ouvre l\'appli avec internet une fois.');return}}
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  const parts={};let id=null,n=0;st('Vise le code de ton collègue');
+  const lire=async()=>{if(det){const r=await det.detect(vid);return r.map(x=>x.rawValue)}
+    const w=vid.videoWidth,h=vid.videoHeight;if(!w)return[];const k=Math.min(1,900/Math.max(w,h));cv.width=w*k|0;cv.height=h*k|0;cx.drawImage(vid,0,0,cv.width,cv.height);const im=cx.getImageData(0,0,cv.width,cv.height);const r=jsQR(im.data,cv.width,cv.height,{inversionAttempts:'dontInvert'});return r?[r.data]:[]};
+  const fini=async()=>{camStop();camStop=null;st('Reçu ! Ouverture…');navigator.vibrate&&navigator.vibrate([80,40,160]);
+    try{const o=JSON.parse(await unzipB64([...Array(n)].map((_,i)=>parts[i]).join('')));if(o.type!=='jdb-pack')throw new Error('format');importPack(o)}catch(e){st('Données abîmées, recommence le scan.')}};
+  const boucle=async()=>{if(stop)return;try{for(const t of await lire()){const m=/^JDB:(\w+):(\d+):(\d+):([\s\S]*)$/.exec(t);
+      if(!m){if(/^https?:\/\//.test(t))st('Ça, c\'est le code pour installer l\'appli. Demande-lui « Afficher les codes QR ».');continue}
+      if(m[1]!==id){id=m[1];n=+m[3];for(const k in parts)delete parts[k]}
+      if(!(m[2] in parts)){parts[m[2]]=m[4];navigator.vibrate&&navigator.vibrate(15)}
+      const c=Object.keys(parts).length;$('#rbar').style.width=Math.round(c/n*100)+'%';st(c+' / '+n+' codes reçus ('+Math.round(c/n*100)+' %)');
+      if(c===n){await fini();return}}}catch(e){}
+    setTimeout(boucle,det?90:140)};
+  boucle();
+}
+
 /* ---------- POSTE DE CONTRÔLE (défini dans le fichier d'équipe) ---------- */
 function pcCarte(){const c=pk('pc',null);if(!c||!c.tel)return '';const t=String(c.tel).replace(/\s/g,'');
   return `<div class="card" style="display:flex;gap:12px;align-items:center;border-left:5px solid #2a6fdb"><div style="flex:1;min-width:0"><div class="mut" style="font-size:13px;text-transform:uppercase;letter-spacing:.4px">${esc(c.role||'Poste de contrôle')}</div><div style="font-weight:800;font-size:19px">${esc(c.nom||'')}</div>${c.note?`<div class="mut">${esc(c.note)}</div>`:''}</div><a class="btn" href="tel:${esc(t)}" style="flex:none;display:inline-flex;align-items:center;gap:6px;text-decoration:none;background:#2a6fdb;color:#fff;font-size:17px">📞 ${esc(c.tel)}</a></div>`}
@@ -1233,6 +1327,8 @@ function FAQ(){
   {q:'Comment mettre à jour l\'appli ?',k:'mise jour appli version nouvelle actualiser',r:'Ouvre l\'appli avec internet, ferme-la complètement, puis rouvre-la. La nouvelle version s\'installe toute seule.'},
   {q:'L\'écran reste blanc ou ne charge pas',k:'ecran blanc charge pas bug plante bloque marche pas erreur',r:'1. Vérifie que tu as du réseau, attends 15 secondes.<br>2. Ferme l\'appli (bouton carré → glisser) et rouvre-la.<br>3. Si un message d\'erreur apparaît, fais une capture d\'écran.<br>⚠ Ne vide pas les données de Chrome : ça effacerait ton journal.'},
   {q:'Le GPS ne marche pas',k:'gps position localisation marche pas signal precis',r:'Paramètres Android → Applis → <strong>Chrome</strong> → Autorisations → Position : <strong>Autoriser</strong> + <strong>position exacte</strong>. Et Batterie : <strong>Non restreinte</strong>, sinon l\'enregistrement s\'arrête écran éteint.'},
+  {q:'Donner le planning et les numéros à un collègue',k:'donner partager collegue nouveau qr code scanner envoyer equipe contacts numeros planning transmettre',go:'donner',r:'Plus → <strong>🤝 Donner l\'équipe à un collègue</strong>. Face à face : <strong>Afficher les codes QR</strong>, ton collègue fait Plus → <strong>Recevoir d\'un collègue</strong> et vise ton écran. À distance : <strong>Envoyer le fichier</strong> (WhatsApp), il fait appui long → Partager → Journal.'},
+  {q:'Recevoir l\'équipe d\'un collègue (QR code)',k:'recevoir scanner qr code camera collegue',go:'qrrecv',r:'Plus → <strong>📷 Recevoir d\'un collègue</strong>, autorise la caméra et vise les codes qui défilent sur son écran jusqu\'à 100 %.'},
   {q:'C\'est quoi le fichier d\'équipe (pack) ?',k:'pack fichier equipe chef cartes regles modeles prive',r:'Un fichier privé envoyé par ton chef (WhatsApp) : planning, numéros, cartes des tournées, règles d\'astreinte, mémos. Appui long → Partager → Journal. Il reste dans ton téléphone, jamais sur internet.'},
   {q:'Je suis chef : préparer le fichier de l\'équipe',k:'chef equipe editeur preparer envoyer fichier agents planning',r:'Plus → <strong>Espace chef d\'équipe</strong> : tu remplis les agents, les numéros et le planning (en touchant les cases), puis tu envoies le fichier à l\'équipe.',act:['Ouvrir l\'espace chef',()=>{location.href='editeur.html'}]},
   {q:'Mes données sont-elles sur internet ?',k:'donnees internet prive securite serveur compte confidentiel',r:'Non. Tout reste <strong>dans ton téléphone</strong> : pas de compte, pas de serveur. Rien ne part tant que tu ne l\'envoies pas toi-même.'},

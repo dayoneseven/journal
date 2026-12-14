@@ -1,7 +1,7 @@
-const C='jdb-v21';
+const C='jdb-v22';
 const CORE=['index.html','import.js','manifest.webmanifest'];
 const PAGES=['index.html','editeur.html'];
-const F=[...CORE,'editeur.html','icon-192.png','icon-512.png','xlsx.full.min.js','sc-depart.png','sc-event.png','sc-fin.png'];
+const F=[...CORE,'editeur.html','icon-192.png','icon-512.png','xlsx.full.min.js','sc-depart.png','sc-event.png','sc-fin.png','qrgen.min.js','jsqr.min.js'];
 const BASE=self.registration.scope;
 // met en mémoire les fichiers de l'appli ; si les fichiers essentiels ne sont pas joignables, la mise à jour est refusée (l'ancienne version reste)
 async function precache(strict,manquantsSeulement){
