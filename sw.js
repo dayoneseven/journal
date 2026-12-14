@@ -1,4 +1,4 @@
-const C='jdb-v23';
+const C='jdb-v24';
 const CORE=['index.html','import.js','manifest.webmanifest'];
 const PAGES=['index.html','editeur.html'];
 const F=[...CORE,'editeur.html','icon-192.png','icon-512.png','xlsx.full.min.js','sc-depart.png','sc-event.png','sc-fin.png','qrgen.min.js','jsqr.min.js'];

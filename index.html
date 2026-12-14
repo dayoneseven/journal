@@ -163,15 +163,16 @@ function bindMap(m,root){root.querySelectorAll('[data-z]').forEach(b=>b.onclick=
 
 /* ---------- navigation ---------- */
 let cur='circuits',arg=null;
-function go(v,a){arretMedia();cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus',donner:'plus',qrenvoi:'plus',qrrecv:'plus',options:'plus'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();scrollTo(0,0)}
+function go(v,a){arretMedia();if(v!=='carnet')carLock();cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus',donner:'plus',qrenvoi:'plus',qrrecv:'plus',options:'plus',stats:'planning',bilan:'planning',carnet:'brouillon'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();scrollTo(0,0)}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
-function render(){const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos,donner:vDonner,qrenvoi:vQrEnvoi,qrrecv:vQrRecv,options:vOptions}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
+function render(){const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos,donner:vDonner,qrenvoi:vQrEnvoi,qrrecv:vQrRecv,options:vOptions,stats:vStats,bilan:vBilan,carnet:vCarnet}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
 
 /* ---------- CIRCUITS ---------- */
 function vCircuits(){
   const v=$('#view');
   v.innerHTML=`<h2>Tournées</h2><p class="mut" style="margin-top:-6px">Salage, patrouille, fauchage, surveillance, collecte… Enregistre un parcours une fois avec tes repères, l'appli te guide ensuite.</p>
   ${S.circuits.length?'':`<div class="card"><strong>Aucune tournée pour l'instant.</strong><p class="mut">Crée ta première tournée ou importe celle qu'un collègue t'a envoyée.</p>${pk('tournees',[]).length?`<button id="presetvh" style="width:100%">Ajouter les tournées de mon pack (${pk('tournees',[]).length})</button>`:''}</div>`}
+  ${crea('musique')?(S.createur.playlist?`<a class="btn" href="${esc(S.createur.playlist)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;background:#1db954;color:#04170a;margin-bottom:6px">🎵 Ma playlist de tournée</a><p class="mut" style="margin:0 0 12px">Lance la musique avant ● Démarrer, puis reviens ici.</p>`:'<p class="mut">🎵 Ajoute le lien de ta playlist dans Plus → Options.</p>'):''}
   <button id="gopat" style="width:100%;margin-bottom:12px">📋 Fiches de patrouille${(S.patrouilles||[]).length?' ('+S.patrouilles.length+')':''}</button>`+S.circuits.map(c=>{
     const ps=S.passages.filter(p=>p.circuit===c.id),r=pass(c.ref);
     return `<div class="card"><div class="row" style="justify-content:space-between"><strong style="font-size:18px;flex:1"><span style="color:${c.coul}">●</span> ${esc(c.nom)}</strong></div>
@@ -493,7 +494,7 @@ function rosterJour(ds){
   const so=R=>Object.entries(R).sort((a,b)=>(ord.indexOf(a[0])+99)%99-(ord.indexOf(b[0])+99)%99);
   return{mine:so(G.mine),autres:so(G.autres)};
 }
-function rosterLines(R){return R.map(([r,ns])=>`<div style="padding:3px 0"><span class="mut">${esc(r)} :</span> ${ns.map(n=>{const t=telOf(n);const me=S.moi&&nrm(n).split(/[ -]/).includes(nrm(S.moi).split(' ')[0]);return `<strong${me?' style="color:var(--acc)"':''}>${esc(n)}</strong>${t?' '+telLink(t):''}`}).join(' · ')}</div>`).join('')}
+function rosterLines(R){return R.map(([r,ns])=>`<div style="padding:3px 0"><span class="mut">${esc(r)} :</span> ${ns.map(n=>{const t=telOf(n);const me=S.moi&&nrm(n).split(/[ -]/).includes(nrm(S.moi).split(' ')[0]);const cr=P&&P.createur&&nrm(P.createur).split(' ').every(w=>nrm(n).split(/[ -]/).includes(w));return `<strong${me?' style="color:var(--acc)"':''}>${esc(n)}${cr?' <span title="Créateur de l\'appli">⭐</span>':''}</strong>${t?' '+telLink(t):''}`}).join(' · ')}</div>`).join('')}
 function rosterHtml(ds){const R=rosterJour(ds);if(!R.mine.length&&!R.autres.length)return '';const W=mesCentres();
   return `<div style="margin-top:8px;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 9%,transparent)"><div style="font-weight:700;margin-bottom:4px">D'astreinte ce jour${W.size?' — mon secteur':''}</div>${rosterLines(R.mine)||'<div class="mut">Personne de ton secteur dans les plannings importés.</div>'}
   ${periodeDe(ds)?`<div class="mut" style="margin-top:4px">Période d'astreinte : ${esc(perTxt(periodeDe(ds)))}.</div>`:weOuFerie(ds)&&pk('regles',{}).weFin?`<div class="mut" style="margin-top:4px">${esc(ferie(ds)||'Week-end')} : astreinte jusqu'au lendemain ${esc(pk('regles',{}).weFin)}.</div>`:''}
@@ -518,6 +519,7 @@ function vPlanning(){
    ${S.crd||(S.equipe||[]).length?'<button class="s" id="hequ" style="width:100%;margin-top:8px">Toute l\'équipe ›</button>':''}
    ${act?`<div class="next" style="margin:10px 0 0;cursor:pointer" id="hact"><small>Sortie d'astreinte en cours depuis ${fH(act.debut)} · ${act.events.length} événement(s)</small>Voir la sortie ›</div>`:''}
   </div>
+  ${creaHome()}
   <div class="grid2" style="margin-bottom:12px">
    ${act?`<button class="p" id="hev" style="min-height:72px">+ Événement</button><button class="ok" id="hfin" style="min-height:72px">■ Fin de sortie</button>`:`<button class="bad" id="hdep" style="min-height:72px">● Départ astreinte</button><button id="htour" style="min-height:72px;background:var(--card);border:1px solid var(--line)">⟟ Tournée</button>`}
    <button id="hmat" style="min-height:72px;background:var(--card);border:1px solid var(--line)">☎ ${esc({...APPEL_DEF,...pk('appel',{})}.titre)}${S.matins.some(x=>x.date===td&&(x.envoye||x.appel))?' ✓':''}</button>
@@ -536,7 +538,7 @@ function vPlanning(){
   if($('#hfin'))$('#hfin').onclick=()=>{if(confirm('Terminer la sortie maintenant ?')){act.fin=Date.now();save();render();sendDialog('Compte rendu de la sortie',crSortie(act))}};
   if($('#hdep'))$('#hdep').onclick=()=>{if(confirm('Enregistrer un départ en astreinte maintenant ?'))departAstreinte()};
   if($('#htour'))$('#htour').onclick=()=>go('circuits');
-  $('#hmat').onclick=()=>go('matin');$('#hfeu').onclick=()=>go('feuille');if($('#hequ'))$('#hequ').onclick=()=>go('equipe');
+  creaBind();$('#hmat').onclick=()=>go('matin');$('#hfeu').onclick=()=>go('feuille');if($('#hequ'))$('#hequ').onclick=()=>go('equipe');
   $('#pimp').onclick=()=>$('#pfile').click();
   $('#pfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAnyFile(f)};
   $('#padd').onclick=()=>planDialog();
@@ -547,7 +549,7 @@ function vPlanning(){
 function vPlus(){
   const v=$('#view');const it=(id,ic,t,d)=>`<button id="${id}" style="width:100%;text-align:left;display:flex;gap:12px;align-items:center;margin-bottom:8px;background:var(--card);border:1px solid var(--line)"><span style="font-size:24px;width:32px;text-align:center">${ic}</span><span style="flex:1"><strong>${t}</strong><br><span class="mut" style="font-weight:400">${d}</span></span><span>›</span></button>`;
   v.innerHTML=`<h2>Plus</h2>
-  <div class="card" style="display:flex;gap:14px;align-items:center;cursor:pointer" id="xprof">${avatarSVG(S.prof.av,56)}<div style="flex:1"><strong style="font-size:18px">${esc(moiNom()||'Mon profil')}</strong><div class="mut">${esc(S.prof.centre||'Touche pour compléter ton profil')}</div></div><span>›</span></div>
+  <div class="card" style="display:flex;gap:14px;align-items:center;cursor:pointer" id="xprof">${avatarSVG({...S.prof.av,__crea:crea('badge')},56)}<div style="flex:1"><strong style="font-size:18px">${esc(moiNom()||'Mon profil')}</strong><div class="mut">${esc(S.prof.centre||'Touche pour compléter ton profil')}</div></div><span>›</span></div>
   ${pk('memos',[]).length?it('xmem','📌','Mémos de l\'équipe',pk('memos',[]).length+' consigne(s) : '+esc(pk('memos',[]).slice(0,3).map(m=>m.titre).join(', '))):''}
   ${it('xdon','🤝','Donner l\'équipe à un collègue','Planning, numéros, tournées : par fichier ou code QR')}
   ${it('xrec','📷','Recevoir d\'un collègue','Scanner ses codes QR')}
@@ -780,9 +782,10 @@ function avatarSVG(a,sz){
   if(coif===10)s+=`<path d="M25 50 Q23 17 50 16 Q77 17 75 50 Q73 34 64 30 Q50 34 36 30 Q27 34 25 50Z" fill="${h}"/><path d="M36 30 Q50 26 64 30 L64 34 Q50 30 36 34Z" fill="${h}"/>`;
   if(coif===12)s+=`<path d="M26 50 Q22 16 50 15 Q78 16 74 50 Q73 28 56 27 Q44 33 30 32 Q27 38 26 50Z" fill="${h}"/>`;
   if(coif===13)s+=`<path d="M26 50 Q24 17 50 16 Q76 17 74 50 Q72 40 70 36 L30 36 Q28 40 26 50Z" fill="${h}"/><path d="M30 36 Q34 30 40 37 Q45 30 50 37 Q55 30 60 37 Q65 30 70 36 L70 32 L30 32Z" fill="${h}"/><path d="M24 46 Q22 80 32 86 L36 60Z M76 46 Q78 80 68 86 L64 60Z" fill="${h}"/>`;
-  return s+'</g></svg>';
+  s+='</g>';if(a.__crea)s+=`<circle cx="50" cy="50" r="47" fill="none" stroke="#e6b800" stroke-width="6"/><path d="M84 4 l3.2 7 7.6 .7 -5.8 5 1.8 7.4 -6.8 -4 -6.8 4 1.8 -7.4 -5.8 -5 7.6 -.7z" fill="#ffd34d" stroke="#8a6500" stroke-width="1.2"/>`;
+  return s+'</svg>';
 }
-function drawMe(){$('#me').innerHTML=avatarSVG(S.prof.av,38)}
+function drawMe(){$('#me').innerHTML=avatarSVG({...S.prof.av,__crea:crea('badge')},38)}
 function profilDialog(){
   const d=$('#dlg'),p=S.prof,a=Object.assign({},avDef,p.av||{});
   const opts=()=>AVO.filter(o=>!(o.homme&&a.genre===1)).map(o=>`<label style="margin-top:10px">${o.l}</label><div class="chips">${(o.c||o.t).map((v,i)=>o.c?`<button type="button" data-k="${o.k}" data-i="${i}" aria-label="${o.l} ${i+1}" style="width:40px;min-height:40px;padding:0;background:${v};${a[o.k]===i?'outline:3px solid var(--acc);outline-offset:2px':''}"></button>`:`<button type="button" data-k="${o.k}" data-i="${i}" style="${a[o.k]===i?'background:var(--acc);color:#fff':''}">${v}</button>`).join('')}</div>`).join('');
@@ -856,6 +859,7 @@ async function importAnyFile(f){
   if(o.type==='jdb-circuit'){go('circuits');return importCircuit(o)}
   if(o.type==='jdb-crd'){go('planning');return importCRD(o)}
   if(o.type==='jdb-pack'){go('plus');return importPack(o)}
+  if(o.type==='jdb-cle')return importCle(o);
   alert('Fichier non reconnu. Pour restaurer une sauvegarde complète, passe par Export → Restaurer.');
 }
 document.querySelector('header').insertAdjacentHTML('beforeend','<button id="me" aria-label="Mon profil" style="min-height:0;padding:0;border-radius:50%;width:40px;height:40px;background:none;flex:none"></button>');
@@ -1052,7 +1056,7 @@ document.querySelector('header').insertAdjacentHTML('beforeend','<button id="tut
 $('#me').before($('#tuto'));$('#tuto').onclick=()=>go('tuto');
 
 /* ---------- RACCOURCIS ÉCRAN D'ACCUEIL ---------- */
-function toast(t,col){const e=document.createElement('div');e.textContent=t;e.setAttribute('role','status');e.style.cssText='position:fixed;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top));z-index:20;background:'+(col||'#16191c')+';color:#fff;padding:16px;border-radius:14px;font-size:18px;font-weight:700;text-align:center;box-shadow:0 6px 20px #0006';document.body.append(e);setTimeout(()=>e.remove(),4500)}
+function toast(t,col){try{if(crea('retro'))sfx(/Départ/.test(t)?'start':/Fin de sortie|■/.test(t)?'end':/✔|Noté|⭐/.test(t)?'ok':'blip')}catch(e){}const e=document.createElement('div');e.textContent=t;e.setAttribute('role','status');e.style.cssText='position:fixed;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top));z-index:20;background:'+(col||'#16191c')+';color:#fff;padding:16px;border-radius:14px;font-size:18px;font-weight:700;text-align:center;box-shadow:0 6px 20px #0006';document.body.append(e);setTimeout(()=>e.remove(),4500)}
 function departAstreinte(){
   const act=S.astreintes.find(a=>!a.fin);
   if(act){go('astreinte');toast('Sortie déjà en cours depuis '+fH(act.debut));return act}
@@ -1112,6 +1116,7 @@ function packPartage(avecCartes){
   const o={...base,type:'jdb-pack',v:1,titre:(P&&P.titre)||(S.crd&&S.crd.titre)||'Équipe',maj:(P&&P.maj)||today(),annuaire:ann};
   if(S.crd)o.planning=S.crd;else delete o.planning;
   if(!avecCartes&&P&&(P.cartes||[]).length)o.leger=1;
+  if(crea('badge')&&moiNom())o.createur=moiNom();
   return o;
 }
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector('script[data-s="'+src+'"]'))return res();const s=document.createElement('script');s.src=src;s.dataset.s=src;s.onload=res;s.onerror=()=>rej(new Error(src));document.head.append(s)})}
@@ -1195,6 +1200,149 @@ async function vQrRecv(){
   boucle();
 }
 
+/* ---------- MODE CRÉATEUR (débloqué par une clé personnelle) ---------- */
+const CREA_H='a9b5e998a215f3cbe354f0d0a9c30b815524fa067f8e0ddeaf646e28a26d9f4a';
+const CREA_F=[['stats','📊 Compteur d\'heures et de repos','Heures d\'astreinte, nuits, km, alerte repos 11 h et 48 h/semaine'],
+ ['bilan','🏆 Bilan d\'hiver','Le résumé de ta saison, à partager en image'],
+ ['pip','🟢 Thème Pip-Boy','Vert phosphore, police rétro, lignes d\'écran'],
+ ['retro','👾 Mode rétro 8-bit','Petits sons de console et Pilou en pixel art'],
+ ['musique','🎵 Musique de tournée','Ta playlist en un appui dans Tournées'],
+ ['carnet','🔒 Carnet perso verrouillé','Notes chiffrées, protégées par un code'],
+ ['badge','⭐ Badge créateur','Liseré doré sur ton avatar, étoile chez les collègues'],
+ ['cafe','☕ Compteur de cafés','Un appui par café, stats de la semaine']];
+function crea(k){const c=S&&S.createur;return !!(c&&c.ok&&(!k||(c.on&&c.on[k])))}
+async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function importCle(o){let h='';try{h=await sha256('jdb-createur:'+(o.secret||''))}catch(e){}
+  if(h!==CREA_H){alert('Cette clé n\'est pas valable.');return}
+  S.createur={ok:1,on:(S.createur&&S.createur.on)||{stats:1,bilan:1,badge:1,cafe:1,carnet:1},playlist:(S.createur&&S.createur.playlist)||''};save();uiApply();drawMe();go('options');toast('⭐ Mode créateur débloqué','#b8860b')}
+const b64=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+
+/* sons 8-bit */
+let actx=null;
+function sfx(kind){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const N={start:[[523,.09],[659,.09],[784,.09],[1047,.18]],end:[[784,.1],[659,.1],[523,.1],[392,.22]],ok:[[880,.07],[1319,.12]],blip:[[660,.05]]}[kind]||[[660,.05]];
+  let t=actx.currentTime+.01;N.forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+d);t+=d})}catch(e){}}
+const PXT=["......YY............","....OOOOOO..........","....OBBBBO..........","....OBKBKO.GGGGGGGG.","..LLOBBBBO.GWGWGWWG.","..LLOOOOOO.GGGGGGGG.","..LLOOKKOOOOOOOOOOO.","..LLOOOOOOOWOOWOOWO.","....OOOOOOOOOOOOOOO.",".....KK.......KK....",".....KK.......KK...."];
+function pilouPixel(s){const C={O:'#ff5a00',B:'#dff1ff',K:'#16191c',Y:'#ffb000',L:'#2a6fdb',G:'#c9d1d8',W:'#ffffff'};let r='';PXT.forEach((l,y)=>[...l].forEach((c,x)=>{if(C[c])r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${C[c]}"/>`}));
+  return `<svg viewBox="0 0 20 11" width="${s}" height="${Math.round(s*.55)}" shape-rendering="crispEdges" aria-hidden="true" style="display:inline-block;vertical-align:middle">${r}</svg>`}
+
+/* thème Pip-Boy */
+document.head.insertAdjacentHTML('beforeend',`<style>
+html.pip{--bg:#020d05;--card:#05170a;--ink:#41ff6e;--mut:#25b54d;--line:#0f4a22;--acc:#41ff6e!important;--ok:#2bd957;--bad:#ff5252;color-scheme:dark!important}
+html.pip body{font-family:'Courier New',ui-monospace,monospace;text-shadow:0 0 4px #41ff6e66}
+html.pip header,html.pip nav{background:#010803!important}html.pip header{border-bottom:1px solid #1d6b33}
+html.pip button.p,html.pip button.ok,html.pip a.btn.p{color:#021006!important;text-shadow:none}
+html.pip .card{box-shadow:inset 0 0 18px #41ff6e14}
+html.pip body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:40;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000030 2px 3px);animation:pipflk 7s infinite}
+@keyframes pipflk{0%,96%,100%{opacity:1}97%{opacity:.8}98%{opacity:1}99%{opacity:.9}}
+@media (prefers-reduced-motion:reduce){html.pip body::after{animation:none}}
+</style>`);
+
+/* accueil : compteurs */
+function moisDe(t){const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)}
+function lundiDe(d){d=new Date(d);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+function nuitDe(a){const f=a.fin||Date.now();for(let t=a.debut;t<f;t+=15*60000){const h=new Date(t).getHours();if(h>=22||h<7)return true}return false}
+function statsSorties(from,to){const L=S.astreintes.filter(a=>a.debut>=from&&a.debut<to);const ms=L.reduce((s,a)=>s+((a.fin||Date.now())-a.debut),0);
+  return{n:L.length,ms,nuits:L.filter(nuitDe).length,ev:L.reduce((s,a)=>s+a.events.length,0),longue:L.reduce((m,a)=>Math.max(m,(a.fin||Date.now())-a.debut),0)}}
+function kmDe(from,to){return S.passages.filter(p=>p.debut>=from&&p.debut<to).reduce((s,p)=>s+len(p.points),0)}
+function reposInfo(){const f=S.astreintes.filter(a=>a.fin).sort((a,b)=>b.fin-a.fin)[0];if(!f)return null;const rep=f.fin+11*3600e3;return rep>Date.now()?{fin:f.fin,rep}:null}
+function cafesJour(ds){return ((S.cafes||{})[ds])||0}
+function cafesSemaine(){const l=lundiDe(Date.now());let n=0;for(let i=0;i<7;i++){const d=new Date(l+i*864e5);n+=cafesJour(ymdOf(d))}return n}
+function creaHome(){let h='';
+  if(crea('stats')){const now=new Date(),m=new Date(now.getFullYear(),now.getMonth(),1).getTime(),sm=statsSorties(m,8.64e15),w=statsSorties(lundiDe(now),8.64e15),r=reposInfo();
+    h+=`<div class="card" id="cstat" style="cursor:pointer${r?';border:2px solid var(--bad)':''}"><div class="row" style="justify-content:space-between"><strong>📊 Mes heures</strong><span class="mut">détails ›</span></div>
+    <div class="grid2" style="margin-top:6px"><div><div class="big" style="font-size:26px">${dur(w.ms)}</div><div class="mut">d'astreinte cette semaine</div></div><div><div class="big" style="font-size:26px">${sm.n}</div><div class="mut">sortie(s) ce mois · ${sm.nuits} nuit(s)</div></div></div>
+    ${r?`<div style="margin-top:8px;color:var(--bad);font-weight:700">⏸ Repos : pas de reprise avant ${fH(r.rep)}${fD(r.rep)!==fD(Date.now())?' le '+fD(r.rep):''}</div>`:''}</div>`}
+  if(crea('cafe')){const n=cafesJour(today());h+=`<div class="card" style="display:flex;gap:10px;align-items:center;padding:10px 14px"><span style="font-size:28px">☕</span><div style="flex:1"><strong>${n} café${n>1?'s':''} aujourd'hui</strong><div class="mut">${cafesSemaine()} cette semaine</div></div><button class="s" id="cmoins" aria-label="Enlever un café" style="flex:none;width:44px">−</button><button class="p" id="cplus" style="flex:none">+1 ☕</button></div>`}
+  if(crea('bilan')){const m=new Date().getMonth();if(m>=2&&m<=4||m===11)h+=`<button id="cbil" style="width:100%;margin-bottom:12px;background:linear-gradient(90deg,#b8860b,#e6b800);color:#1b1300">🏆 Mon bilan d'hiver</button>`}
+  return h}
+function creaBind(){if($('#cstat'))$('#cstat').onclick=()=>go('stats');if($('#cbil'))$('#cbil').onclick=()=>go('bilan');
+  if($('#cplus'))$('#cplus').onclick=()=>{S.cafes=S.cafes||{};S.cafes[today()]=cafesJour(today())+1;save();if(crea('retro'))sfx('ok');render()};
+  if($('#cmoins'))$('#cmoins').onclick=()=>{S.cafes=S.cafes||{};S.cafes[today()]=Math.max(0,cafesJour(today())-1);save();render()}}
+
+/* écran statistiques */
+function vStats(){
+  const v=$('#view'),now=new Date(),w0=lundiDe(now),w=statsSorties(w0,w0+7*864e5),r=reposInfo();
+  const mois=[...Array(6)].map((_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-i,1),f=new Date(now.getFullYear(),now.getMonth()-i+1,1);return{l:d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),s:statsSorties(d.getTime(),f.getTime()),km:kmDe(d.getTime(),f.getTime())}});
+  const pct=Math.min(100,w.ms/(48*3600e3)*100);
+  v.innerHTML=`<button class="s" id="sback">← Accueil</button><h2>Mes heures</h2>
+  ${r?`<div class="card" style="border:2px solid var(--bad)"><strong style="color:var(--bad)">⏸ Repos récupérateur</strong><p style="margin:6px 0 0">Dernière intervention finie à <strong>${fH(r.fin)}</strong>${fD(r.fin)!==fD(Date.now())?' le '+fD(r.fin):''}. Avec 11 h de repos : <strong>pas de reprise avant ${fH(r.rep)}${fD(r.rep)!==fD(Date.now())?' le '+fD(r.rep):''}</strong>.</p><p class="mut" style="margin:4px 0 0">À vérifier selon les conditions des garanties minimales.</p></div>`:''}
+  <div class="card"><strong>Cette semaine</strong> <span class="mut">(depuis lundi)</span>
+  <div class="big" style="margin:6px 0">${dur(w.ms)}</div><div style="height:14px;border-radius:7px;background:var(--line);overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct>83?'var(--bad)':'var(--acc)'}"></div></div>
+  <div class="mut" style="margin-top:4px">sur 48 h maxi par semaine${pct>83?' — <strong style="color:var(--bad)">tu approches de la limite</strong>':''} · ${w.n} sortie(s), ${w.nuits} de nuit, ${w.ev} événement(s)</div></div>
+  <div class="card"><strong>Par mois</strong>${mois.map(m=>`<div class="li"><div class="row"><span style="flex:2;text-transform:capitalize">${esc(m.l)}</span><span style="flex:1;text-align:right"><strong>${dur(m.s.ms)}</strong></span></div><div class="mut">${m.s.n} sortie(s) · ${m.s.nuits} nuit(s) · ${m.s.ev} événement(s) · ${km(m.km)} de tournées</div></div>`).join('')}</div>
+  ${crea('cafe')?`<div class="card"><strong>☕ Cafés</strong><div class="mut" style="color:var(--ink)">${cafesJour(today())} aujourd'hui · ${cafesSemaine()} cette semaine · ${Object.values(S.cafes||{}).reduce((a,b)=>a+b,0)} au total</div></div>`:''}
+  ${crea('bilan')?'<button id="sbil" style="width:100%">🏆 Mon bilan d\'hiver</button>':''}`;
+  $('#sback').onclick=()=>go('planning');if($('#sbil'))$('#sbil').onclick=()=>go('bilan');
+}
+
+/* bilan d'hiver */
+function saisonBornes(){const n=new Date(),y=n.getMonth()>=8?n.getFullYear():n.getFullYear()-1;return[new Date(y,9,1).getTime(),new Date(y+1,4,1).getTime(),y]}
+function bilanData(){const [a,b,y]=saisonBornes(),s=statsSorties(a,b),P_=S.passages.filter(p=>p.debut>=a&&p.debut<b);
+  const parC={};P_.forEach(p=>{parC[p.circuit]=(parC[p.circuit]||0)+1});const top=Object.entries(parC).sort((x,z)=>z[1]-x[1])[0];
+  const cafes=Object.entries(S.cafes||{}).filter(([d])=>{const t=new Date(d+'T12:00').getTime();return t>=a&&t<b}).reduce((x,[,n])=>x+n,0);
+  const jours={};S.astreintes.filter(x=>x.debut>=a&&x.debut<b).forEach(x=>{const d=fD(x.debut);jours[d]=(jours[d]||0)+((x.fin||Date.now())-x.debut)});const jc=Object.entries(jours).sort((x,z)=>z[1]-x[1])[0];
+  return{titre:'Hiver '+y+'-'+(y+1),L:[['Sorties d\'astreinte',s.n],['Heures d\'intervention',dur(s.ms)],['Sorties de nuit',s.nuits],['Événements notés',s.ev],['Plus longue sortie',dur(s.longue)],['Km de tournées',km(P_.reduce((x,p)=>x+len(p.points),0))],['Passages de tournées',P_.length],['Tournée la plus faite',top?(circ(top[0])||{}).nom+' ('+top[1]+'×)':'—'],['Journée la plus chargée',jc?jc[0]+' ('+dur(jc[1])+')':'—'],['Notes au brouillon',(S.notes||[]).filter(n=>n.t>=a&&n.t<b).length],...(crea('cafe')?[['Cafés',cafes+' ☕']]:[])]}}
+function vBilan(){
+  const v=$('#view'),B=bilanData();
+  v.innerHTML=`<button class="s" id="bback">← Retour</button>
+  <div style="border-radius:18px;padding:20px;background:linear-gradient(160deg,#16191c,#2b1a0a 70%,#5a3500);color:#fff;margin:8px 0 12px">
+  <div style="display:flex;gap:12px;align-items:center">${avatarSVG({...S.prof.av,__crea:crea('badge')},64)}<div><div style="color:#ffb000;font-weight:800;letter-spacing:.5px;font-size:13px">MON BILAN</div><div style="font-size:26px;font-weight:800">${esc(B.titre)}</div><div style="opacity:.8">${esc(moiNom()||'')}</div></div></div>
+  ${B.L.map(([k,x])=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid #ffffff22;padding:8px 0"><span style="opacity:.85">${esc(k)}</span><strong style="color:#ffb000;text-align:right">${esc(x)}</strong></div>`).join('')}
+  <div style="opacity:.6;font-size:13px;margin-top:8px">Journal de bord · bonne route ❄️</div></div>
+  <button class="p" id="bimg" style="width:100%">Partager en image</button>`;
+  $('#bback').onclick=()=>history.length&&go(crea('stats')?'stats':'planning');
+  $('#bimg').onclick=async()=>{const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const c=cv.getContext('2d');
+    const g=c.createLinearGradient(0,0,600,1350);g.addColorStop(0,'#16191c');g.addColorStop(.7,'#2b1a0a');g.addColorStop(1,'#5a3500');c.fillStyle=g;c.fillRect(0,0,1080,1350);
+    try{const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(avatarSVG({...S.prof.av,__crea:crea('badge')},200).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));await im.decode();c.drawImage(im,70,70,200,200)}catch(e){}
+    c.fillStyle='#ffb000';c.font='800 34px system-ui,sans-serif';c.fillText('MON BILAN',300,130);c.fillStyle='#fff';c.font='800 64px system-ui,sans-serif';c.fillText(B.titre,300,205);c.font='36px system-ui,sans-serif';c.globalAlpha=.8;c.fillText(moiNom()||'',300,255);c.globalAlpha=1;
+    let y=360;B.L.forEach(([k,x])=>{c.strokeStyle='#ffffff30';c.beginPath();c.moveTo(70,y-46);c.lineTo(1010,y-46);c.stroke();c.fillStyle='#ffffffd9';c.font='36px system-ui,sans-serif';c.textAlign='left';c.fillText(k,70,y);c.fillStyle='#ffb000';c.font='700 38px system-ui,sans-serif';c.textAlign='right';c.fillText(String(x),1010,y);c.textAlign='left';y+=84});
+    c.fillStyle='#ffffff99';c.font='30px system-ui,sans-serif';c.fillText('Journal de bord · bonne route ❄️',70,1300);
+    cv.toBlob(async bl=>{const f=new File([bl],'bilan_hiver.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:B.titre});return}}catch(e){if(e.name==='AbortError')return}
+      const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='bilan_hiver.png';document.body.append(a);a.click();a.remove()},'image/png')};
+}
+
+/* carnet perso chiffré */
+let carK=null,carN=null;
+async function carCle(pin,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function carSave(){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},carK,new TextEncoder().encode(JSON.stringify(carN)));S.carnet.iv=b64(iv);S.carnet.ct=b64(ct);save()}
+function carLock(){carK=null;carN=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&carK){carLock();if(cur==='carnet')render()}});
+function vCarnet(){
+  const v=$('#view');const back=`<button class="s" id="kback">← Brouillon</button>`;
+  if(!S.carnet){v.innerHTML=`${back}<h2>🔒 Carnet perso</h2><div class="card"><p style="margin-top:0">Choisis un code (4 chiffres ou plus). Tes notes seront <strong>chiffrées</strong> : sans le code, personne ne peut les lire, même avec le téléphone en main.</p>
+    <label for="kp1">Code</label><input id="kp1" type="password" inputmode="numeric" autocomplete="new-password"><label for="kp2">Encore une fois</label><input id="kp2" type="password" inputmode="numeric" autocomplete="new-password">
+    <p class="mut">⚠ Code oublié = notes perdues. Il n'y a pas de récupération possible.</p><button class="p" id="kok" style="width:100%">Créer mon carnet</button></div>`;
+    $('#kback').onclick=()=>go('brouillon');
+    $('#kok').onclick=async()=>{const a=$('#kp1').value,b=$('#kp2').value;if(a.length<4)return toast('Au moins 4 chiffres');if(a!==b)return toast('Les deux codes sont différents');
+      const salt=crypto.getRandomValues(new Uint8Array(16));S.carnet={salt:b64(salt)};carK=await carCle(a,salt);carN=[];await carSave();render()};return}
+  if(!carK){v.innerHTML=`${back}<h2>🔒 Carnet perso</h2><div class="card" style="text-align:center"><div style="font-size:44px">🔒</div><label for="kpin">Ton code</label><input id="kpin" type="password" inputmode="numeric" autocomplete="current-password" style="text-align:center;font-size:24px;letter-spacing:6px"><button class="p" id="kopen" style="width:100%;margin-top:10px">Ouvrir</button><button class="s" id="kforget" style="margin-top:14px">Code oublié ?</button></div>`;
+    $('#kback').onclick=()=>go('brouillon');
+    const ouvrir=async()=>{try{const k=await carCle($('#kpin').value,unb64(S.carnet.salt));const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(S.carnet.iv)},k,unb64(S.carnet.ct));carK=k;carN=JSON.parse(new TextDecoder().decode(pt));render()}catch(e){$('#kpin').value='';navigator.vibrate&&navigator.vibrate(200);toast('Code faux','#d62828')}};
+    $('#kopen').onclick=ouvrir;$('#kpin').onkeydown=e=>{if(e.key==='Enter')ouvrir()};$('#kpin').focus();
+    $('#kforget').onclick=()=>{if(confirm('Sans le code, les notes ne peuvent pas être lues. Effacer le carnet et en recréer un vide ?')){delete S.carnet;save();render()}};return}
+  const L=[...carN].sort((a,b)=>b.t-a.t);
+  v.innerHTML=`${back}<div class="row" style="justify-content:space-between;align-items:center"><h2>🔓 Carnet perso</h2><button class="s" id="klock" style="flex:none">Verrouiller</button></div>
+  <div class="card"><textarea id="ktx" placeholder="Note perso…"></textarea><button class="p" id="kadd" style="width:100%;margin-top:8px">Ajouter</button></div>
+  ${L.map(n=>`<div class="card" style="padding:10px 12px"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.txt)}</div><div class="row" style="margin-top:4px"><span class="mut" style="flex:1">${fDH(n.t)}</span><button class="s" data-kdel="${n.id}" style="flex:none">Supprimer</button></div></div>`).join('')||'<p class="mut">Aucune note pour l\'instant.</p>'}
+  <p class="mut">Le carnet se verrouille tout seul quand tu quittes l'écran ou l'appli. Il n'est pas inclus dans l'export .TXT.</p>`;
+  $('#kback').onclick=()=>go('brouillon');$('#klock').onclick=()=>{carLock();render()};
+  $('#kadd').onclick=async()=>{const t=$('#ktx').value.trim();if(!t)return;carN.push({id:uid(),t:Date.now(),txt:t});await carSave();if(crea('retro'))sfx('ok');render()};
+  v.querySelectorAll('[data-kdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Supprimer cette note ?'))return;carN=carN.filter(n=>n.id!==b.dataset.kdel);await carSave();render()});
+}
+
+/* options du mode créateur */
+function creaOptionsHtml(){if(!crea())return '';const on=S.createur.on||{};
+  return `<div class="card" style="border:2px solid #e6b800"><h3 style="margin-top:0">⭐ Mode créateur</h3><p class="mut" style="margin-top:0">Rien que pour toi. Coche ce que tu veux activer.</p>
+  ${CREA_F.map(([k,t,d])=>`<label style="display:flex;gap:12px;align-items:flex-start;color:var(--ink);margin:10px 0"><input type="checkbox" data-cr="${k}" ${on[k]?'checked':''} style="width:24px;height:24px;flex:none;margin-top:2px"><span><strong>${t}</strong><br><span class="mut">${d}</span></span></label>`).join('')}
+  ${on.musique?`<label for="cpl">Lien de ta playlist (Spotify, Deezer, YouTube…)</label><input id="cpl" type="url" value="${esc(S.createur.playlist||'')}" placeholder="https://open.spotify.com/playlist/…">`:''}
+  <button class="s" id="crem" style="margin-top:12px">Retirer la clé de ce téléphone</button></div>`}
+function creaOptionsBind(){if(!crea())return;
+  document.querySelectorAll('[data-cr]').forEach(c=>c.onchange=()=>{S.createur.on=S.createur.on||{};if(c.checked)S.createur.on[c.dataset.cr]=1;else delete S.createur.on[c.dataset.cr];save();uiApply();drawMe();if(c.checked&&c.dataset.cr==='retro')sfx('start');render()});
+  if($('#cpl'))$('#cpl').onchange=e=>{S.createur.playlist=e.target.value.trim();save();toast('✔ Playlist enregistrée')};
+  $('#crem').onclick=()=>{if(confirm('Retirer la clé créateur ? Il faudra réimporter ton fichier de clé pour retrouver ces options. Tes cafés et ton carnet restent enregistrés.')){delete S.createur;save();uiApply();drawMe();render()}}}
+
 /* ---------- OPTIONS : apparence et remise à zéro ---------- */
 const ACCENTS=[['Orange','#ff5a00'],['Bleu','#2a6fdb'],['Vert','#1f9d55'],['Violet','#8e44d6'],['Rouge','#d62828'],['Rose','#e0457b'],['Turquoise','#0f9aa8'],['Jaune','#d99a00']];
 const BARRES=[['Noir','#16191c'],['Bleu nuit','#14284b'],['Vert sapin','#123a2a'],['Bordeaux','#4a1420'],['Gris','#3a434c']];
@@ -1203,7 +1351,8 @@ function uiApply(){const u=S.ui||{},r=document.documentElement;
   const bar=u.bar||'#16191c';document.querySelector('header').style.background=bar;document.querySelector('nav').style.background=bar;
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bar;
   document.body.style.zoom=u.taille==='grand'?'1.12':u.taille==='tgrand'?'1.25':'';
-  const pl=document.getElementById('pilou');if(pl)pl.style.display=u.pilou===false?'none':''}
+  const pl=document.getElementById('pilou');if(pl){pl.style.display=u.pilou===false?'none':'';pl.innerHTML=PILOU(52)}
+  r.classList.toggle('pip',crea('pip'));if(crea('pip')){const m2=document.querySelector('meta[name=theme-color]');if(m2)m2.content='#010803'}}
 function vOptions(){
   const v=$('#view'),u=S.ui=S.ui||{};
   const ch=(id,list,val,lab)=>`<div class="chips" id="${id}">${list.map(([l,c])=>`<button data-v="${c}" class="${(val||list[0][1])===c?'on':''}" ${lab?`aria-label="${l}" style="width:44px;min-height:44px;padding:0;background:${c};${(val||list[0][1])===c?'outline:3px solid var(--ink);outline-offset:2px':''}"`:''}>${lab?'':esc(l)}</button>`).join('')}</div>`;
@@ -1215,6 +1364,7 @@ function vOptions(){
   <label>Taille du texte</label>${ch('otai',[['Normale','normal'],['Grande','grand'],['Très grande','tgrand']],u.taille)}
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:12px"><input type="checkbox" id="opil" ${u.pilou===false?'':'checked'} style="width:24px;height:24px"> Afficher Pilou (le petit camion d'aide)</label>
   <button class="s" id="odef" style="margin-top:12px">Couleurs d'origine</button></div>
+  ${creaOptionsHtml()}
   <div class="card"><h3 style="margin-top:0">Aide</h3><div class="row"><button id="otuto">Revoir le tuto</button><button id="opilou">Parler à Pilou</button></div></div>
   <div class="card" style="border:2px solid var(--bad)"><h3 style="margin-top:0;color:var(--bad)">Tout supprimer et repartir à zéro</h3>
   <p class="mut" style="color:var(--ink)">Efface <strong>tout</strong> sur ce téléphone : profil, plannings, sorties d'astreinte, tournées et tracés, fiches, notes, feuilles, fichier d'équipe et options. L'appli redémarre comme neuve.</p>
@@ -1225,7 +1375,7 @@ function vOptions(){
   [['oacc','acc'],['obar','bar'],['othe','theme'],['otai','taille']].forEach(([id,k])=>$('#'+id).onclick=e=>{const b=e.target.closest('button');if(b)set(k,b.dataset.v)});
   $('#opil').onchange=e=>set('pilou',e.target.checked?null:false);
   $('#odef').onclick=()=>{delete u.acc;delete u.bar;set('theme',null)};
-  $('#otuto').onclick=()=>go('tuto');$('#opilou').onclick=()=>pilou();
+  creaOptionsBind();$('#otuto').onclick=()=>go('tuto');$('#opilou').onclick=()=>pilou();
   $('#osav').onclick=()=>go('export');
   $('#oraz').onclick=()=>{const d=$('#dlg');d.innerHTML=`<h3 style="margin-top:0;color:var(--bad)">Tout supprimer ?</h3><p>Cette action ne peut pas être annulée. Sans sauvegarde, tes sorties, tournées et notes seront perdues.</p>
     <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="razed" style="width:22px;height:22px"> Effacer aussi l'Espace chef d'équipe de ce téléphone</label>
@@ -1253,11 +1403,12 @@ function vBrouillon(){
     <div style="flex:1;min-width:0"><div style="white-space:pre-wrap;overflow-wrap:anywhere;${n.done?'text-decoration:line-through;opacity:.6':''}">${esc(n.txt)}</div>
     <div class="mut" style="font-size:13px;margin-top:2px">${fDH(n.t)}${n.lat?' · <a href="https://maps.google.com/?q='+n.lat.toFixed(5)+','+n.lon.toFixed(5)+'" target="_blank" rel="noopener" style="color:var(--acc)">📍 position</a>':''}</div></div>
     <button class="s" data-bm="${n.id}" aria-label="Options" style="flex:none;width:44px;padding:0">⋯</button></div></div>`;
-  v.innerHTML=`<h2>Brouillon</h2>
+  v.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2>Brouillon</h2>${crea('carnet')?'<button class="s" id="bcar" style="flex:none">🔒 Carnet perso</button>':''}</div>
   <div class="card"><label for="bn" style="margin-top:0">Note rapide</label><textarea id="bn" placeholder="Une idée, un truc à signaler, un PR, un rappel pour demain…" style="min-height:76px"></textarea>
   <div class="row" style="margin-top:8px"><button class="p" id="bok">Noter</button><label style="flex:none;display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" id="bpos" style="width:22px;height:22px"> 📍 avec ma position</label></div></div>
   ${ouv.length?ouv.map(item).join(''):'<div class="card mut" style="text-align:center">'+PILOU(56)+'<p style="margin:6px 0 0">Rien en cours. Tout ce que tu notes ici est rangé avec la date et l\'heure.</p></div>'}
   ${faits.length?`<details><summary class="mut" style="padding:8px 0;cursor:pointer">Faits (${faits.length})</summary>${faits.map(item).join('')}</details>`:''}`;
+  if($('#bcar'))$('#bcar').onclick=()=>go('carnet');
   $('#bok').onclick=async()=>{const t=$('#bn').value.trim();if(!t){$('#bn').focus();return}
     const n={id:uid(),t:Date.now(),txt:t,done:false};S.notes.push(n);save();
     if($('#bpos').checked){$('#bok').textContent='Position…';const p=await getPos();if(p){n.lat=p.lat;n.lon=p.lon;save()}}
@@ -1354,7 +1505,7 @@ function vMemos(){
 }
 
 /* ---------- PILOU, LE PETIT CAMION QUI AIDE ---------- */
-function PILOU(s){return `<svg viewBox="0 0 120 84" width="${s}" height="${Math.round(s*.7)}" aria-hidden="true" style="display:inline-block;vertical-align:middle">
+function PILOU(s){if(crea('retro'))return pilouPixel(Math.round(s*1.05));return `<svg viewBox="0 0 120 84" width="${s}" height="${Math.round(s*.7)}" aria-hidden="true" style="display:inline-block;vertical-align:middle">
  <rect x="4" y="48" width="14" height="22" rx="3" fill="#2a6fdb"/><rect x="2" y="66" width="20" height="5" rx="2" fill="#1b4fa8"/>
  <rect x="16" y="22" width="40" height="44" rx="10" fill="#ff5a00"/><rect x="22" y="28" width="28" height="18" rx="5" fill="#dff1ff"/>
  <circle cx="31" cy="37" r="3.4" fill="#16191c"/><circle cx="42" cy="37" r="3.4" fill="#16191c"/><circle cx="32.2" cy="35.8" r="1.1" fill="#fff"/><circle cx="43.2" cy="35.8" r="1.1" fill="#fff"/>
@@ -1406,7 +1557,7 @@ function pilouCherche(t){const W=nrm(t).replace(/[^A-Z0-9 ]/g,' ').split(' ').fi
   return FAQ().map(f=>{const K=nrm(f.q+' '+f.k).replace(/[^A-Z0-9 ]/g,' ').split(' ').filter(Boolean),T=f.memo!=null?nrm(f.r.replace(/<[^>]+>/g,' ')).replace(/[^A-Z0-9 ]/g,' ').split(' ').filter(Boolean):[];let s=0;W.forEach(w=>{if(K.includes(w))s+=2;else if(K.some(k=>k.length>=4&&(k.startsWith(w.slice(0,5))||w.startsWith(k.slice(0,5)))))s+=1;else if(T.includes(w))s+=1});return{f,s}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.f)}
 function pilou(q){
   const d=$('#dlg'),L=FAQ();
-  d.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-end">${PILOU(84)}<div style="flex:1;background:var(--bg);border-radius:14px 14px 14px 2px;padding:10px 12px;font-size:15px">Salut${S.prof&&S.prof.prenom?' '+esc(S.prof.prenom):''} ! Moi c'est <strong>Pilou</strong>. Une question sur l'appli ?</div></div>
+  d.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-end">${PILOU(84)}<div style="flex:1;background:var(--bg);border-radius:14px 14px 14px 2px;padding:10px 12px;font-size:15px">Salut${crea()?' le créateur':S.prof&&S.prof.prenom?' '+esc(S.prof.prenom):''} ! Moi c'est <strong>Pilou</strong>. Une question sur l'appli ?</div></div>
   <div class="row" style="margin-top:12px"><input id="pq" placeholder="Ex. comment enregistrer mon planning" enterkeyhint="search" style="flex:1 1 60%"><button class="p" id="pgo" style="flex:none">Demander</button></div>
   <div id="prep" style="margin-top:10px"></div>
   <div class="mut" style="margin-top:10px">Questions fréquentes</div><div id="pl" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:34vh;overflow:auto">${L.map((f,i)=>`<button class="s" data-pf="${i}" style="text-align:left;font-weight:500;background:var(--bg)">${esc(f.q)}</button>`).join('')}</div>
