@@ -1471,6 +1471,9 @@ function reboursHtml(){if(!crea('rebours'))return '';const td=today();
   const na=debut(A);if(na)L.push(`🟠 Prochaine astreinte <strong>${jrs(na)}</strong> ${qd(na)}`);
   const nr=Rp.has(td)?null:debut(Rp)||[...Rp].filter(d=>d>td).sort()[0];if(nr)L.push(`🌴 Prochain repos / congé <strong>${jrs(nr)}</strong> ${qd(nr)}`);
   return L.length?`<div class="card" style="padding:10px 14px">${L.map(x=>`<div style="padding:3px 0">${x}</div>`).join('')}</div>`:''}
+/* ---------- OPTIONS : apparence et remise à zéro ---------- */
+const ACCENTS=[['Orange','#ff5a00'],['Bleu','#2a6fdb'],['Vert','#1f9d55'],['Violet','#8e44d6'],['Rouge','#d62828'],['Rose','#e0457b'],['Turquoise','#0f9aa8'],['Jaune','#d99a00']];
+const BARRES=[['Noir','#16191c'],['Bleu nuit','#14284b'],['Vert sapin','#123a2a'],['Bordeaux','#4a1420'],['Gris','#3a434c']];
 function uiApply(){const u=S.ui||{},r=document.documentElement;
   r.style.setProperty('--acc',u.acc||'#ff5a00');r.style.colorScheme=u.theme==='clair'?'light':u.theme==='sombre'?'dark':'light dark';
   const bar=u.bar||'#16191c';document.querySelector('header').style.background=bar;document.querySelector('nav').style.background=bar;
