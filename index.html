@@ -166,9 +166,9 @@ function bindMap(m,root){root.querySelectorAll('[data-z]').forEach(b=>b.onclick=
 
 /* ---------- navigation ---------- */
 let cur='circuits',arg=null;
-function go(v,a){arretMedia();if(v!=='carnet')carLock();cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus',donner:'plus',qrenvoi:'plus',qrrecv:'plus',options:'plus',stats:'planning',bilan:'planning',carnet:'brouillon'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();scrollTo(0,0)}
+function go(v,a){arretMedia();if(v!=='carnet')carLock();cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus',donner:'plus',qrenvoi:'plus',qrrecv:'plus',options:'plus',atelier:'plus',stats:'planning',bilan:'planning',carnet:'brouillon'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();scrollTo(0,0)}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
-function render(){const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos,donner:vDonner,qrenvoi:vQrEnvoi,qrrecv:vQrRecv,options:vOptions,stats:vStats,bilan:vBilan,carnet:vCarnet}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
+function render(){const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos,donner:vDonner,qrenvoi:vQrEnvoi,qrrecv:vQrRecv,options:vOptions,atelier:vAtelier,stats:vStats,bilan:vBilan,carnet:vCarnet}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
 
 /* ---------- CIRCUITS ---------- */
 function vCircuits(){
@@ -304,7 +304,7 @@ const onPos=p=>{
   const pts=rec.p.points,lastP=pts[pts.length-1];
   if(p.acc<=60&&(!lastP||hav(lastP,[p.lat,p.lon])>=12||p.t-lastP[2]>30000)){pts.push([+p.lat.toFixed(6),+p.lon.toFixed(6),p.t]);if(pts.length%5===0)save()}
   if(rec.ref){const n=rec.ref.notes[rec.next];if(n){const d=hav([p.lat,p.lon],[n.lat,n.lon]);
-    if(d<250&&!n._warn){n._warn=1;navigator.vibrate&&navigator.vibrate(300)}
+    if(d<250&&!n._warn){n._warn=1;navigator.vibrate&&navigator.vibrate(300);if(crea('voix'))parler((d>60?'Dans '+Math.round(d/10)*10+' mètres : ':'')+n.txt)}
     if(d<35){rec.next++;navigator.vibrate&&navigator.vibrate([200,100,200])}}}
 };
 listeners.add(onPos);
@@ -313,7 +313,7 @@ function stopRec(){
   rec.p.fin=Date.now();
   const c=circ(rec.p.circuit);
   if(rec.p.points.length<2&&!rec.p.notes.length){S.passages=S.passages.filter(p=>p!==rec.p);alert('Passage vide : non conservé.')}
-  else{sortNotes(rec.p);if(!c.ref)c.ref=rec.p.id}
+  else{sortNotes(rec.p);if(!c.ref)c.ref=rec.p.id;if(crea('confettis'))setTimeout(confettis,300)}
   if(rec.ref)rec.ref.notes.forEach(n=>delete n._warn);
   save();clearInterval(recTimer);rec=null;try{wake&&wake.release()}catch(e){}
   $('#ov').style.display='none';$('#mini')?.remove();gpsOffIfIdle();go('circuit',c.id);
@@ -340,7 +340,7 @@ function vAstreinte(){
   `<h3>Historique (${hist.length})</h3>`+(hist.length?hist.map(a=>`<details class="card"><summary><strong>${fDH(a.debut)}</strong> → ${fH(a.fin)} <span class="mut">· ${dur(a.fin-a.debut)} · ${a.events.length} évén.</span></summary>
     ${a.motif?`<p><strong>Motif :</strong> ${esc(a.motif)}</p>`:''}${evList(a)}${ficheBtns(a)}
     <div class="row" style="margin-top:8px"><button class="s" data-aev="${a.id}">+ Événement</button><button class="s" data-aed="${a.id}">Modifier heures / motif</button><button class="s" data-acr="${a.id}">${WA_ICON} Compte rendu</button><button class="s" data-adel="${a.id}">Supprimer</button></div></details>`).join(''):'<p class="mut">Aucune sortie enregistrée.</p>');
-  if(act){$('#aev').onclick=()=>evDialog(act);$('#acr').onclick=()=>sendDialog('Point de situation',crSortie(act));$('#afin').onclick=()=>{if(confirm('Terminer la sortie maintenant ?')){act.fin=Date.now();save();render();sendDialog('Compte rendu de la sortie',crSortie(act))}}}
+  if(act){$('#aev').onclick=()=>evDialog(act);$('#acr').onclick=()=>sendDialog('Point de situation',crSortie(act));$('#afin').onclick=()=>{if(confirm('Terminer la sortie maintenant ?')){act.fin=Date.now();save();render();if(crea('confettis'))confettis();sendDialog('Compte rendu de la sortie',crSortie(act))}}}
   else $('#adeb').onclick=async()=>{const a={id:uid(),debut:Date.now(),fin:null,motif:$('#amot').value.trim(),events:[]};S.astreintes.push(a);save();render();const p=await getPos();if(p){a.lat=p.lat;a.lon=p.lon;save()}};
   v.querySelectorAll('[data-acr]').forEach(b=>b.onclick=()=>sendDialog('Compte rendu de la sortie',crSortie(S.astreintes.find(a=>a.id===b.dataset.acr))));
   v.querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>go('fichei',b.dataset.fi));
@@ -489,7 +489,7 @@ function astInfo(ds,type,code){
   const semaineSeule=astWEseul(code)&&!weOuFerie(ds);
   J.forEach(x=>{const t=semaineSeule?(x.texteSemaine??String(x.texte).split(/ — d'astreinte| - d'astreinte/i)[0]):x.texte;if(t)L.push('🕓 '+t)});
   const estAst=/astreinte/i.test(type||'')||(J.length&&!astWEseul(code))||(astWEseul(code)&&weOuFerie(ds));
-  /* plus d'horaires d'astreinte affichés (période OSIRIS, fin le lendemain…) : ils induisaient en erreur ; ils restent dans les mémos */
+  /* plus d'horaires d'astreinte affichés (périodes, fin le lendemain…) : ils induisaient en erreur ; ils restent dans les mémos */
   return L;
 }
 function fullName(n){
@@ -535,7 +535,7 @@ function rosterJour(ds){
 }
 function rosterLines(R){return R.map(([r,ns])=>`<div style="padding:3px 0"><span class="mut">${esc(r)} :</span> ${ns.map(n=>{const t=telOf(n);const me=S.moi&&nrm(n).split(/[ -]/).includes(nrm(S.moi).split(' ')[0]);const cr=P&&P.createur&&nrm(P.createur).split(' ').every(w=>nrm(n).split(/[ -]/).includes(w));return `<strong${me?' style="color:var(--acc)"':''}>${esc(n)}${cr?' <span title="Créateur de l\'appli">⭐</span>':''}</strong>${t?' '+telLink(t):''}`}).join(' · ')}</div>`).join('')}
 function rosterHtml(ds){const R=rosterJour(ds);if(!R.mine.length&&!R.autres.length)return '';const W=mesCentres();
-  return `<div style="margin-top:8px;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 9%,transparent)"><div style="font-weight:700;margin-bottom:4px">D'astreinte ce jour${W.size?' — mon secteur':''}</div>${rosterLines(R.mine)||'<div class="mut">Personne de ton secteur dans les plannings importés.</div>'}
+  return `<div class="roster" style="margin-top:8px;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 9%,transparent)"><div style="font-weight:700;margin-bottom:4px">D'astreinte ce jour${W.size?' — mon secteur':''}</div>${rosterLines(R.mine)||'<div class="mut">Personne de ton secteur dans les plannings importés.</div>'}
 
   ${R.autres.length?`<details style="margin-top:6px"><summary class="mut" style="cursor:pointer">Autres centres (${R.autres.reduce((n,[,l])=>n+l.length,0)})</summary>${rosterLines(R.autres)}</details>`:''}</div>`}
 function vPlanning(){
@@ -570,15 +570,15 @@ function vPlanning(){
   </div>
   <button class="p" id="pimp" style="width:100%;min-height:56px;font-size:17px">📥 Importer un planning</button>
   <input type="file" id="pfile" accept=".xlsm,.xlsx,.xls,.txt,.json,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain,application/json" hidden>
-  <p class="mut" style="margin:6px 0 12px">Une question ? Touche <strong>Pilou</strong>, le petit camion en bas à droite.</p>
+  <p class="mut" id="pimptxt" style="margin:6px 0 12px">Une question ? Touche <strong>Pilou</strong>, le petit camion en bas à droite.</p>
   <div class="row" style="margin-bottom:12px"><button id="padd">+ Ajouter à la main</button><button id="pann">Annuaire</button>${S.crd?`<button id="pcrd">📅 ${esc((S.crd.titre||'Planning d\'équipe').split('—')[0].trim())}</button>`:''}</div>
-  <h3>À venir</h3>${prochains.length?prochains.map(day).join(''):'<div class="card mut">Rien de prévu pour l\'instant.</div>'}
+  <div class="avenir"><h3>À venir</h3>${prochains.length?prochains.map(day).join(''):'<div class="card mut">Rien de prévu pour l\'instant.</div>'}
   ${reste.length?`<details><summary class="mut" style="padding:8px 0">Plus tard (${reste.length} jours)</summary>${reste.map(day).join('')}</details>`:''}
-  <details><summary class="mut" style="padding:8px 0">Passé (${past.length})</summary>${group(past).map(day).join('')}</details>`;
+  <details><summary class="mut" style="padding:8px 0">Passé (${past.length})</summary>${group(past).map(day).join('')}</details></div>`;
   if($('#hprof'))$('#hprof').onclick=profilDialog;
   if($('#hact'))$('#hact').onclick=()=>go('astreinte');
   if($('#hev'))$('#hev').onclick=()=>{go('astreinte');setTimeout(()=>evDialog(act),200)};
-  if($('#hfin'))$('#hfin').onclick=()=>{if(confirm('Terminer la sortie maintenant ?')){act.fin=Date.now();save();render();sendDialog('Compte rendu de la sortie',crSortie(act))}};
+  if($('#hfin'))$('#hfin').onclick=()=>{if(confirm('Terminer la sortie maintenant ?')){act.fin=Date.now();save();render();if(crea('confettis'))confettis();sendDialog('Compte rendu de la sortie',crSortie(act))}};
   if($('#hdep'))$('#hdep').onclick=()=>{if(confirm('Enregistrer un départ en astreinte maintenant ?'))departAstreinte()};
   if($('#htour'))$('#htour').onclick=()=>go('circuits');
   creaBind();$('#hmat').onclick=()=>go('matin');$('#hfeu').onclick=()=>go('feuille');if($('#hequ'))$('#hequ').onclick=()=>go('equipe');
@@ -606,9 +606,10 @@ function vPlus(){
   <a href="editeur.html" style="display:flex;gap:12px;align-items:center;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;color:var(--ink);text-decoration:none;min-height:44px"><span style="font-size:24px;width:32px;text-align:center">🧑‍✈️</span><span style="flex:1"><strong>Espace chef d'équipe</strong><br><span class="mut">Préparer et envoyer le fichier de l'équipe (agents, numéros, planning)</span></span><span>›</span></a>
   <input type="file" id="xpf" accept=".txt,.json,text/plain,application/json" hidden>
   ${it('xtuto','?','Tuto','Comment utiliser l\'appli, pas à pas')}
+  ${creaOk()?it('xatel','⭐','Atelier créateur',S.createur.pause?'En pause : l\'appli est comme chez les collègues':'Tes options, le labo d\'idées à tester, les modules'):''}
   ${it('xopt','⚙','Options','Couleurs, thème, taille du texte, tout remettre à zéro')}
   <p class="mut" style="text-align:center;margin-top:16px">Jalons · agents des routes<br>Tes données restent dans ce téléphone : pas de compte, pas de serveur.</p>`;
-  $('#xprof').onclick=profilDialog;$('#xpat').onclick=()=>go('patrouilles');$('#xequ').onclick=()=>go('equipe');$('#xopt').onclick=()=>go('options');$('#xdon').onclick=()=>go('donner');$('#xrec').onclick=()=>go('qrrecv');$('#xfeu').onclick=()=>go('feuille');if($('#xmem'))$('#xmem').onclick=()=>go('memos');$('#xcrd').onclick=()=>go('crd');$('#xann').onclick=annuaire;$('#xexp').onclick=()=>go('export');
+  $('#xprof').onclick=profilDialog;$('#xpat').onclick=()=>go('patrouilles');$('#xequ').onclick=()=>go('equipe');$('#xopt').onclick=()=>go('options');if($('#xatel'))$('#xatel').onclick=()=>go('atelier');$('#xdon').onclick=()=>go('donner');$('#xrec').onclick=()=>go('qrrecv');$('#xfeu').onclick=()=>go('feuille');if($('#xmem'))$('#xmem').onclick=()=>go('memos');$('#xcrd').onclick=()=>go('crd');$('#xann').onclick=annuaire;$('#xexp').onclick=()=>go('export');
   $('#xpack').onclick=()=>{const d=$('#dlg');d.innerHTML=`<h3 style="margin-top:0">Mon pack d'équipe</h3><p class="mut">Un pack est un fichier privé (.txt) qui ajoute à l'appli ce qui est propre à ton équipe : cartes des tournées, modèles de fiches de patrouille, règles d'astreinte, options de la fiche d'intervention. Il se partage entre collègues (WhatsApp) et ne va jamais sur internet.</p>${P?`<p><strong>Installé :</strong> ${esc(P.titre||'')} ${P.maj?'· '+esc(P.maj):''}</p>`:'<p>Aucun pack installé.</p>'}<div class="row"><button class="p" id="pki">Importer un pack</button>${P?'<button class="bad" id="pkx">Retirer</button>':''}<button id="pkf">Fermer</button></div>`;d.showModal();$('#pkf').onclick=()=>d.close();$('#pki').onclick=()=>{d.close();$('#xpf').click()};if($('#pkx'))$('#pkx').onclick=()=>{if(confirm('Retirer le pack de ce téléphone ?')){P=null;packSave();d.close();render()}}};
   $('#xpf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAnyFile(f)};$('#xtuto').onclick=()=>go('tuto');
 }
@@ -1107,7 +1108,7 @@ document.querySelector('header').insertAdjacentHTML('beforeend','<button id="tut
 $('#me').before($('#tuto'));$('#tuto').onclick=()=>go('tuto');
 
 /* ---------- RACCOURCIS ÉCRAN D'ACCUEIL ---------- */
-function toast(t,col){try{if(crea('retro'))sfx(/Départ/.test(t)?'start':/Fin de sortie|■/.test(t)?'end':/✔|Noté|⭐/.test(t)?'ok':'blip')}catch(e){}const e=document.createElement('div');e.textContent=t;e.setAttribute('role','status');e.style.cssText='position:fixed;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top));z-index:20;background:'+(col||'#16191c')+';color:#fff;padding:16px;border-radius:14px;font-size:18px;font-weight:700;text-align:center;box-shadow:0 6px 20px #0006';document.body.append(e);setTimeout(()=>e.remove(),4500)}
+function toast(t,col){try{if(crea('confettis')&&/Fin de sortie|Passage enregistré|passage terminé/i.test(t))confettis();}catch(e){}try{if(crea('retro'))sfx(/Départ/.test(t)?'start':/Fin de sortie|■/.test(t)?'end':/✔|Noté|⭐/.test(t)?'ok':'blip')}catch(e){}const e=document.createElement('div');e.textContent=t;e.setAttribute('role','status');e.style.cssText='position:fixed;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top));z-index:20;background:'+(col||'#16191c')+';color:#fff;padding:16px;border-radius:14px;font-size:18px;font-weight:700;text-align:center;box-shadow:0 6px 20px #0006';document.body.append(e);setTimeout(()=>e.remove(),4500)}
 function departAstreinte(){
   const act=S.astreintes.find(a=>!a.fin);
   if(act){go('astreinte');toast('Sortie déjà en cours depuis '+fH(act.debut));return act}
@@ -1261,11 +1262,28 @@ const CREA_F=[['stats','📊 Compteur d\'heures et de repos','Heures d\'astreint
  ['carnet','🔒 Carnet perso verrouillé','Notes chiffrées, protégées par un code'],
  ['badge','⭐ Badge créateur','Liseré doré sur ton avatar, étoile chez les collègues'],
  ['cafe','☕ Compteur de cafés','Un appui par café, stats de la semaine']];
-function crea(k){const c=S&&S.createur;return !!(c&&c.ok&&(!k||(c.on&&c.on[k])))}
+/* Labo : petites idées à l'essai (rien n'est définitif) */
+const CREA_LABO=[['voix','🗣️ Annonces vocales','En tournée guidée, l\'appli lit à voix haute l\'indication qui arrive (en plus de la vibration)'],
+ ['gants','🧤 Mode gants','Boutons plus gros et plus espacés, pour la cabine en hiver'],
+ ['nuit','🌙 Mode nuit cabine','Après 20 h et avant 7 h : écran sombre et rouge, moins éblouissant au volant'],
+ ['rebours','📆 Compte à rebours','Sur l\'accueil : dans combien de jours ta prochaine astreinte et ton prochain repos / congé'],
+ ['chrono','⏱️ Gros chrono de sortie','Pendant une sortie d\'astreinte, un grand chrono qui tourne sur l\'accueil'],
+ ['confettis','🎉 Confettis de fin','Une petite fête à l\'écran quand tu termines une sortie ou un passage']];
+/* Modules de l'appli que le créateur peut masquer pour tester une version plus légère (ce téléphone seulement) */
+const CREA_MOD=[['matin','☎ Bouton « Point du matin » (accueil)','#hmat'],
+ ['feuille','📋 Bouton « Feuille du jour » (accueil)','#hfeu'],
+ ['tournee','⟟ Bouton « Tournée » (accueil)','#htour'],
+ ['roster','Encadré « D\'astreinte ce jour »','.roster'],
+ ['import','📥 Bouton « Importer un planning »','#pimp,#pimptxt'],
+ ['avenir','Listes « À venir », « Plus tard » et « Passé » sur l\'accueil','.avenir'],
+ ['brouillon','Onglet « Brouillon »','nav [data-v=brouillon]'],
+ ['astr','Onglet « Astreinte »','nav [data-v=astreinte]']];
+function creaOk(){return !!(S&&S.createur&&S.createur.ok)}
+function crea(k){const c=S&&S.createur;return !!(c&&c.ok&&(!k||(!c.pause&&c.on&&c.on[k])))}
 async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function importCle(o){let h='';try{h=await sha256('jdb-createur:'+(o.secret||''))}catch(e){}
   if(h!==CREA_H){alert('Cette clé n\'est pas valable.');return}
-  S.createur={ok:1,on:(S.createur&&S.createur.on)||{stats:1,bilan:1,badge:1,cafe:1,carnet:1},playlist:(S.createur&&S.createur.playlist)||''};save();uiApply();drawMe();go('options');toast('⭐ Mode créateur débloqué','#b8860b')}
+  S.createur={ok:1,on:(S.createur&&S.createur.on)||{stats:1,bilan:1,badge:1,cafe:1,carnet:1},playlist:(S.createur&&S.createur.playlist)||''};save();uiApply();drawMe();go('atelier');toast('⭐ Mode créateur débloqué','#b8860b')}
 const b64=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 
@@ -1287,6 +1305,9 @@ html.pip .card{box-shadow:inset 0 0 18px #41ff6e14}
 html.pip body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:40;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000030 2px 3px);animation:pipflk 7s infinite}
 @keyframes pipflk{0%,96%,100%{opacity:1}97%{opacity:.8}98%{opacity:1}99%{opacity:.9}}
 @media (prefers-reduced-motion:reduce){html.pip body::after{animation:none}}
+html.gants button,html.gants a.btn{min-height:62px!important;font-size:18px}html.gants .row{gap:12px}html.gants nav button{min-height:64px!important}
+html.nuitcab{--bg:#0b0000;--card:#170404;--ink:#ff8a7a;--mut:#c0584b;--line:#3a0d0a;--acc:#ff4a33!important;color-scheme:dark!important}
+html.nuitcab header,html.nuitcab nav{background:#080000!important}html.nuitcab img{filter:brightness(.7) sepia(1) hue-rotate(-30deg) saturate(2)}
 </style>`);
 
 /* accueil : compteurs */
@@ -1299,7 +1320,7 @@ function kmDe(from,to){return S.passages.filter(p=>p.debut>=from&&p.debut<to).re
 function reposInfo(){const f=S.astreintes.filter(a=>a.fin).sort((a,b)=>b.fin-a.fin)[0];if(!f)return null;const rep=f.fin+11*3600e3;return rep>Date.now()?{fin:f.fin,rep}:null}
 function cafesJour(ds){return ((S.cafes||{})[ds])||0}
 function cafesSemaine(){const l=lundiDe(Date.now());let n=0;for(let i=0;i<7;i++){const d=new Date(l+i*864e5);n+=cafesJour(ymdOf(d))}return n}
-function creaHome(){let h='';
+function creaHome(){let h=chronoHtml()+reboursHtml();
   if(crea('stats')){const now=new Date(),m=new Date(now.getFullYear(),now.getMonth(),1).getTime(),sm=statsSorties(m,8.64e15),w=statsSorties(lundiDe(now),8.64e15),r=reposInfo();
     h+=`<div class="card" id="cstat" style="cursor:pointer${r?';border:2px solid var(--bad)':''}"><div class="row" style="justify-content:space-between"><strong>📊 Mes heures</strong><span class="mut">détails ›</span></div>
     <div class="grid2" style="margin-top:6px"><div><div class="big" style="font-size:26px">${dur(w.ms)}</div><div class="mut">d'astreinte cette semaine</div></div><div><div class="big" style="font-size:26px">${sm.n}</div><div class="mut">sortie(s) ce mois · ${sm.nuits} nuit(s)</div></div></div>
@@ -1311,7 +1332,7 @@ function estIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigato
 function iosAide(){if(!estIOS()||navigator.standalone||matchMedia('(display-mode: standalone)').matches||S.iosVu)return '';
   return `<div class="card" style="border:2px solid #2a6fdb"><div class="row" style="justify-content:space-between;align-items:center"><strong>📱 Installer sur ton iPhone</strong><button class="s" id="iosx" aria-label="Masquer" style="flex:none;width:44px">✕</button></div>
   <ol style="margin:6px 0 0;padding-left:20px"><li>Touche <strong>Partager</strong> (carré avec flèche ↑) en bas de Safari</li><li>Choisis <strong>Sur l'écran d'accueil</strong></li><li>Touche <strong>Ajouter</strong>, puis ouvre l'appli par son icône</li></ol></div>`}
-function creaBind(){if($('#iosx'))$('#iosx').onclick=()=>{S.iosVu=1;save();render()};if($('#cstat'))$('#cstat').onclick=()=>go('stats');if($('#cbil'))$('#cbil').onclick=()=>go('bilan');
+function creaBind(){if($('#cchrono')&&!chronoT){chronoTick();chronoT=setInterval(chronoTick,1000)}if($('#iosx'))$('#iosx').onclick=()=>{S.iosVu=1;save();render()};if($('#cstat'))$('#cstat').onclick=()=>go('stats');if($('#cbil'))$('#cbil').onclick=()=>go('bilan');
   if($('#cplus'))$('#cplus').onclick=()=>{S.cafes=S.cafes||{};S.cafes[today()]=cafesJour(today())+1;save();if(crea('retro'))sfx('ok');render()};
   if($('#cmoins'))$('#cmoins').onclick=()=>{S.cafes=S.cafes||{};S.cafes[today()]=Math.max(0,cafesJour(today())-1);save();render()}}
 
@@ -1387,26 +1408,78 @@ function vCarnet(){
   v.querySelectorAll('[data-kdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Supprimer cette note ?'))return;carN=carN.filter(n=>n.id!==b.dataset.kdel);await carSave();render()});
 }
 
-/* options du mode créateur */
-function creaOptionsHtml(){if(!crea())return '';const on=S.createur.on||{};
-  return `<div class="card" style="border:2px solid #e6b800"><h3 style="margin-top:0">⭐ Mode créateur</h3><p class="mut" style="margin-top:0">Rien que pour toi. Coche ce que tu veux activer.</p>
-  ${CREA_F.map(([k,t,d])=>`<label style="display:flex;gap:12px;align-items:flex-start;color:var(--ink);margin:10px 0"><input type="checkbox" data-cr="${k}" ${on[k]?'checked':''} style="width:24px;height:24px;flex:none;margin-top:2px"><span><strong>${t}</strong><br><span class="mut">${d}</span></span></label>`).join('')}
-  ${on.musique?`<label for="cpl">Lien de ta playlist (Spotify, Deezer, YouTube…)</label><input id="cpl" type="url" value="${esc(S.createur.playlist||'')}" placeholder="https://open.spotify.com/playlist/…">`:''}
-  <button class="s" id="crem" style="margin-top:12px">Retirer la clé de ce téléphone</button></div>`}
-function creaOptionsBind(){if(!crea())return;
-  document.querySelectorAll('[data-cr]').forEach(c=>c.onchange=()=>{S.createur.on=S.createur.on||{};if(c.checked)S.createur.on[c.dataset.cr]=1;else delete S.createur.on[c.dataset.cr];save();uiApply();drawMe();if(c.checked&&c.dataset.cr==='retro')sfx('start');render()});
-  if($('#cpl'))$('#cpl').onchange=e=>{S.createur.playlist=e.target.value.trim();save();toast('✔ Playlist enregistrée')};
-  $('#crem').onclick=()=>{if(confirm('Retirer la clé créateur ? Il faudra réimporter ton fichier de clé pour retrouver ces options. Tes cafés et ton carnet restent enregistrés.')){delete S.createur;save();uiApply();drawMe();render()}}}
-
-/* ---------- OPTIONS : apparence et remise à zéro ---------- */
-const ACCENTS=[['Orange','#ff5a00'],['Bleu','#2a6fdb'],['Vert','#1f9d55'],['Violet','#8e44d6'],['Rouge','#d62828'],['Rose','#e0457b'],['Turquoise','#0f9aa8'],['Jaune','#d99a00']];
-const BARRES=[['Noir','#16191c'],['Bleu nuit','#14284b'],['Vert sapin','#123a2a'],['Bordeaux','#4a1420'],['Gris','#3a434c']];
+/* ---------- ATELIER CRÉATEUR ---------- */
+function vAtelier(){
+  if(!creaOk())return go('options');
+  const v=$('#view'),C=S.createur,on=C.on=C.on||{},off=C.off=C.off||{};
+  const sw=(attr,k,t,d,chk,lab)=>`<label style="display:flex;gap:12px;align-items:flex-start;color:var(--ink);margin:10px 0;cursor:pointer"><input type="checkbox" ${attr}="${k}" ${chk?'checked':''} style="width:24px;height:24px;flex:none;margin-top:2px"><span style="flex:1"><strong>${t}</strong>${lab?` <span style="font-size:11px;font-weight:800;background:#e6b800;color:#1b1300;border-radius:6px;padding:1px 6px;vertical-align:2px">${lab}</span>`:''}${d?`<br><span class="mut">${d}</span>`:''}</span></label>`;
+  const nOn=k=>k.filter(([x])=>on[x]).length;
+  const tout=(g,L)=>`<div class="row" style="margin-top:4px"><button class="s" data-tout="${g}|1">Tout activer</button><button class="s" data-tout="${g}|0">Tout désactiver</button></div>`;
+  v.innerHTML=`<button class="s" id="aback">← Plus</button>
+  <h2 style="margin-bottom:4px">⭐ Atelier créateur</h2><p class="mut" style="margin-top:0">Rien que sur ce téléphone. Les collègues ne voient rien de tout ça.</p>
+  <div class="card" style="border:2px solid #e6b800;display:flex;gap:12px;align-items:center"><div style="flex:1"><strong>${C.pause?'⏸ Mode créateur en pause':'▶ Mode créateur actif'}</strong><div class="mut">${C.pause?'L\'appli est exactement comme chez les collègues. Tes réglages sont gardés.':'Coupe tout d\'un coup pour voir l\'appli comme un collègue.'}</div></div><button id="apause" class="${C.pause?'p':''}" style="flex:none">${C.pause?'Réactiver':'Mettre en pause'}</button></div>
+  <div style="${C.pause?'opacity:.45;pointer-events:none':''}">
+  <div class="card"><h3 style="margin-top:0">Mes options <span class="mut" style="font-weight:400">(${nOn(CREA_F)}/${CREA_F.length})</span></h3>
+   ${CREA_F.map(([k,t,d])=>sw('data-cr',k,t,d,on[k])).join('')}
+   ${on.musique?`<label for="cpl">Lien de ta playlist (Spotify, Deezer, YouTube…)</label><input id="cpl" type="url" value="${esc(C.playlist||'')}" placeholder="https://open.spotify.com/playlist/…">`:''}
+   ${tout('F')}</div>
+  <div class="card"><h3 style="margin-top:0">🧪 Labo — idées à tester <span class="mut" style="font-weight:400">(${nOn(CREA_LABO)}/${CREA_LABO.length})</span></h3>
+   <p class="mut" style="margin-top:0">Des petits essais. Active, teste en vrai, et dis-moi ce qui vaut le coup d'être développé pour tout le monde.</p>
+   ${CREA_LABO.map(([k,t,d])=>sw('data-cr',k,t,d,on[k],'ESSAI')).join('')}
+   <div class="row"><button class="s" id="tvoix">🗣️ Tester la voix</button><button class="s" id="tconf">🎉 Tester les confettis</button></div>
+   ${tout('L')}</div>
+  <div class="card"><h3 style="margin-top:0">🧩 Modules de l'appli</h3>
+   <p class="mut" style="margin-top:0">Décoche un module pour le masquer et voir l'appli sans lui. Rien n'est effacé : recoche pour le retrouver.</p>
+   ${CREA_MOD.map(([k,t])=>sw('data-mod',k,t,'',!off[k])).join('')}
+   ${sw('data-pil','pilou','Pilou (le petit camion d\'aide)','',(S.ui||{}).pilou!==false)}
+   <div class="row" style="margin-top:4px"><button class="s" data-mtout="1">Tout afficher</button><button class="s" data-mtout="0">Tout masquer</button></div></div>
+  </div>
+  <button class="s" id="crem" style="margin-top:4px">Retirer la clé de ce téléphone</button>`;
+  const maj=()=>{save();uiApply();drawMe();render()};
+  $('#aback').onclick=()=>go('plus');
+  $('#apause').onclick=()=>{C.pause=C.pause?undefined:1;if(!C.pause&&crea('retro'))sfx('start');maj();toast(C.pause?'⏸ Mode créateur en pause':'▶ Mode créateur réactivé','#b8860b')};
+  v.querySelectorAll('[data-cr]').forEach(c=>c.onchange=()=>{const k=c.dataset.cr;if(c.checked)on[k]=1;else delete on[k];if(c.checked&&k==='retro')sfx('start');if(c.checked&&k==='voix')parler('Annonces vocales activées');if(c.checked&&k==='confettis')confettis();maj()});
+  v.querySelectorAll('[data-tout]').forEach(b=>b.onclick=()=>{const [g,x]=b.dataset.tout.split('|');(g==='F'?CREA_F:CREA_LABO).forEach(([k])=>{if(x==='1')on[k]=1;else delete on[k]});maj()});
+  v.querySelectorAll('[data-mod]').forEach(c=>c.onchange=()=>{const k=c.dataset.mod;if(c.checked)delete off[k];else off[k]=1;maj()});
+  v.querySelectorAll('[data-mtout]').forEach(b=>b.onclick=()=>{const x=b.dataset.mtout==='1';CREA_MOD.forEach(([k])=>{if(x)delete off[k];else off[k]=1});S.ui=S.ui||{};if(x)delete S.ui.pilou;else S.ui.pilou=false;maj()});
+  const pc=v.querySelector('[data-pil]');pc.onchange=()=>{S.ui=S.ui||{};if(pc.checked)delete S.ui.pilou;else S.ui.pilou=false;maj()};
+  if($('#cpl'))$('#cpl').onchange=e=>{C.playlist=e.target.value.trim();save();toast('✔ Playlist enregistrée')};
+  $('#tvoix').onclick=()=>parler('Dans deux cents mètres : tourner à droite après le pont');
+  $('#tconf').onclick=()=>confettis();
+  $('#crem').onclick=()=>{if(confirm('Retirer la clé créateur ? Il faudra réimporter ton fichier de clé pour retrouver ces options. Tes cafés et ton carnet restent enregistrés.')){delete S.createur;save();uiApply();drawMe();go('plus')}}
+}
+/* labo : voix, confettis, nuit cabine, chrono, compte à rebours */
+function parler(t){try{if(!window.speechSynthesis)return toast('La voix n\'est pas disponible sur ce téléphone');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+function confettis(){try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const W=document.createElement('div');W.setAttribute('aria-hidden','true');W.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden';
+  const C=['#ff5a00','#ffb000','#2a7de1','#1f9d55','#e6b800','#d62828'];for(let i=0;i<60;i++){const p=document.createElement('i');const x=Math.random()*100,d=1.6+Math.random()*1.4,r=Math.random()*720-360;
+  p.style.cssText=`position:absolute;left:${x}vw;top:-12px;width:8px;height:12px;background:${C[i%6]};border-radius:2px;transition:transform ${d}s cubic-bezier(.2,.6,.4,1),opacity ${d}s ease-in`;W.append(p);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{p.style.transform=`translate(${Math.random()*80-40}px,${innerHeight+40}px) rotate(${r}deg)`;p.style.opacity='.2'}))}
+  document.body.append(W);setTimeout(()=>W.remove(),3200)}catch(e){}}
+function nuitCab(){const h=new Date().getHours();document.documentElement.classList.toggle('nuitcab',crea('nuit')&&(h>=20||h<7))}
+setInterval(nuitCab,60000);
+let chronoT=null;
+function chronoHtml(){const a=crea('chrono')&&S.astreintes.find(x=>!x.fin);if(!a)return '';return `<div class="card" style="text-align:center;padding:12px;border:2px solid var(--bad)"><div class="mut">Sortie en cours depuis ${fH(a.debut)}</div><div id="cchrono" data-t="${a.debut}" style="font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px">0:00:00</div></div>`}
+function chronoTick(){const e=$('#cchrono');if(!e){clearInterval(chronoT);chronoT=null;return}const s=Math.floor((Date.now()-+e.dataset.t)/1000);e.textContent=Math.floor(s/3600)+':'+p2(Math.floor(s/60)%60)+':'+p2(s%60)}
+function reboursHtml(){if(!crea('rebours'))return '';const td=today();
+  const estA=p=>/astreinte|mobilisable/i.test(p.type)||(p.code&&crdAst(p.code)),estR=p=>/repos|cong|rtt|\bca\b|récup/i.test(p.type+' '+(p.code?crdLabel(p.code):''));
+  const jours=f=>new Set(S.planning.filter(f).map(p=>p.date));const A=jours(estA),Rp=jours(estR);
+  const debut=(E)=>[...E].filter(d=>d>td&&!E.has(addDays(d,-1))).sort()[0];
+  const jrs=ds=>{const n=Math.round((new Date(ds+'T12:00')-new Date(td+'T12:00'))/864e5);return n===1?'demain':'dans '+n+' jours'};
+  const qd=ds=>`<span class="mut">(${JR3[new Date(ds+'T12:00').getDay()]} ${fD(ds+'T12:00')})</span>`;
+  const L=[];
+  if(A.has(td)){let f=td;while(A.has(addDays(f,1)))f=addDays(f,1);L.push(f===td?`🟠 Ton astreinte se termine <strong>aujourd'hui</strong>`:`🟠 Ton astreinte se termine <strong>${jrs(f)}</strong> ${qd(f)}`)}
+  const na=debut(A);if(na)L.push(`🟠 Prochaine astreinte <strong>${jrs(na)}</strong> ${qd(na)}`);
+  const nr=Rp.has(td)?null:debut(Rp)||[...Rp].filter(d=>d>td).sort()[0];if(nr)L.push(`🌴 Prochain repos / congé <strong>${jrs(nr)}</strong> ${qd(nr)}`);
+  return L.length?`<div class="card" style="padding:10px 14px">${L.map(x=>`<div style="padding:3px 0">${x}</div>`).join('')}</div>`:''}
 function uiApply(){const u=S.ui||{},r=document.documentElement;
   r.style.setProperty('--acc',u.acc||'#ff5a00');r.style.colorScheme=u.theme==='clair'?'light':u.theme==='sombre'?'dark':'light dark';
   const bar=u.bar||'#16191c';document.querySelector('header').style.background=bar;document.querySelector('nav').style.background=bar;
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bar;
   document.body.style.zoom=u.taille==='grand'?'1.12':u.taille==='tgrand'?'1.25':'';
   const pl=document.getElementById('pilou');if(pl){pl.style.display=u.pilou===false?'none':'';pl.innerHTML=PILOU(52)}
+  const C=S.createur,off=(creaOk()&&!C.pause&&C.off)||{};let st=document.getElementById('creaoff');if(!st){st=document.createElement('style');st.id='creaoff';document.head.append(st)}
+  st.textContent=CREA_MOD.filter(([k])=>off[k]).map(([,,q])=>q).join(',')+(Object.keys(off).length?'{display:none!important}':'');
+  r.classList.toggle('gants',crea('gants'));nuitCab();
   r.classList.toggle('pip',crea('pip'));if(crea('pip')){const m2=document.querySelector('meta[name=theme-color]');if(m2)m2.content='#010803'}}
 function vOptions(){
   const v=$('#view'),u=S.ui=S.ui||{};
@@ -1419,7 +1492,7 @@ function vOptions(){
   <label>Taille du texte</label>${ch('otai',[['Normale','normal'],['Grande','grand'],['Très grande','tgrand']],u.taille)}
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:12px"><input type="checkbox" id="opil" ${u.pilou===false?'':'checked'} style="width:24px;height:24px"> Afficher Pilou (le petit camion d'aide)</label>
   <button class="s" id="odef" style="margin-top:12px">Couleurs d'origine</button></div>
-  ${creaOptionsHtml()}
+  ${creaOk()?'<button id="oatel" style="width:100%;margin-bottom:12px;background:linear-gradient(90deg,#b8860b,#e6b800);color:#1b1300">⭐ Ouvrir l\'atelier créateur</button>':''}
   <div class="card"><h3 style="margin-top:0">Aide</h3><div class="row"><button id="otuto">Revoir le tuto</button><button id="opilou">Parler à Pilou</button></div></div>
   <div class="card" style="border:2px solid var(--bad)"><h3 style="margin-top:0;color:var(--bad)">Tout supprimer et repartir à zéro</h3>
   <p class="mut" style="color:var(--ink)">Efface <strong>tout</strong> sur ce téléphone : profil, plannings, sorties d'astreinte, tournées et tracés, fiches, notes, feuilles, fichier d'équipe et options. L'appli redémarre comme neuve.</p>
@@ -1430,7 +1503,7 @@ function vOptions(){
   [['oacc','acc'],['obar','bar'],['othe','theme'],['otai','taille']].forEach(([id,k])=>$('#'+id).onclick=e=>{const b=e.target.closest('button');if(b)set(k,b.dataset.v)});
   $('#opil').onchange=e=>set('pilou',e.target.checked?null:false);
   $('#odef').onclick=()=>{delete u.acc;delete u.bar;set('theme',null)};
-  creaOptionsBind();$('#otuto').onclick=()=>go('tuto');$('#opilou').onclick=()=>pilou();
+  if($('#oatel'))$('#oatel').onclick=()=>go('atelier');$('#otuto').onclick=()=>go('tuto');$('#opilou').onclick=()=>pilou();
   $('#osav').onclick=()=>go('export');
   $('#oraz').onclick=()=>{const d=$('#dlg');d.innerHTML=`<h3 style="margin-top:0;color:var(--bad)">Tout supprimer ?</h3><p>Cette action ne peut pas être annulée. Sans sauvegarde, tes sorties, tournées et notes seront perdues.</p>
     <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="razed" style="width:22px;height:22px"> Effacer aussi l'Espace chef d'équipe de ce téléphone</label>
