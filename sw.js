@@ -1,7 +1,7 @@
-const C='jdb-v24';
+const C='jdb-v25';
 const CORE=['index.html','import.js','manifest.webmanifest'];
 const PAGES=['index.html','editeur.html'];
-const F=[...CORE,'editeur.html','icon-192.png','icon-512.png','xlsx.full.min.js','sc-depart.png','sc-event.png','sc-fin.png','qrgen.min.js','jsqr.min.js'];
+const F=[...CORE,'editeur.html','icon-192.png','icon-512.png','xlsx.full.min.js','sc-depart.png','sc-event.png','sc-fin.png','qrgen.min.js','jsqr.min.js','apple-touch-icon.png','favicon-32.png'];
 const BASE=self.registration.scope;
 // met en mémoire les fichiers de l'appli ; si les fichiers essentiels ne sont pas joignables, la mise à jour est refusée (l'ancienne version reste)
 async function precache(strict,manquantsSeulement){
@@ -25,7 +25,7 @@ async function pageEnCache(page){
   for(const k of [C,...(await caches.keys())]){const c=await caches.open(k);const r=await c.match(BASE+page)||(page==='index.html'?await c.match(BASE):null);if(r)return r}
   return null;
 }
-const HORS_LIGNE=`<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Journal de bord</title>
+const HORS_LIGNE=`<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jalons</title>
 <body style="margin:0;font:17px system-ui,sans-serif;background:#16191c;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px">
 <div><h1 style="font-size:22px">Pas de réseau</h1><p>L'appli n'a pas encore pu se mettre en mémoire sur ce téléphone.<br>Reconnecte-toi une fois à internet.</p>
 <button onclick="location.reload()" style="font:inherit;font-weight:700;background:#ff5a00;color:#fff;border:0;border-radius:12px;padding:14px 22px">Réessayer</button></div>`;

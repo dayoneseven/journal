@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#16191c">
-<title>Espace chef d'équipe — Journal de bord</title>
-<link rel="icon" href="icon-192.png">
+<title>Espace chef d'équipe — Jalons</title>
+<link rel="icon" href="favicon-32.png" sizes="32x32">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef1f3,#121416);--card:light-dark(#fff,#1d2125);--ink:light-dark(#111518,#eef1f3);--mut:light-dark(#5b646c,#9aa4ad);--line:light-dark(#d6dce1,#2e343a);--acc:#ff5a00;--ok:#1f9d55;--bad:#d62828}
 *{box-sizing:border-box;min-width:0}
@@ -72,7 +74,7 @@ const CODES_DEF=[
  {c:'F',l:'Formation',bg:'#ff8a3d',fg:'#111111',ast:''},
  {c:'M',l:'Maladie',bg:'#777777',fg:'#ffffff',ast:''},
  {c:'TP',l:'Temps partiel',bg:'#d62828',fg:'#ffffff',ast:''}];
-function neuf(){return{titre:'',maj:today(),agents:[],jours:{},ri:[],codes:CODES_DEF.map(x=>({...x})),regles:{journee:[],weFin:'',periodes:[]},cartes:[],tournees:[],modeles:[],fi:{options:{}},appel:null,riMsg:null,pc:null,feuille:null,memos:[],extra:{}}}
+function neuf(){return{titre:'',maj:today(),agents:[],jours:{},ri:[],codes:CODES_DEF.map(x=>({...x})),regles:{journee:[],weFin:'',periodes:[]},cartes:[],tournees:[],modeles:[],fi:{options:{}},appel:null,riMsg:null,pc:null,vehicules:null,feuille:null,memos:[],extra:{}}}
 let E;try{E=JSON.parse(localStorage.getItem(KEY))}catch(e){E=null}
 if(!E)E=neuf();else{const n=neuf();for(const k in n)if(E[k]===undefined)E[k]=n[k];E.regles.periodes=E.regles.periodes||[]}
 function save(){E.maj=today();try{localStorage.setItem(KEY,JSON.stringify(E))}catch(e){toast('Mémoire pleine : retire une carte ou exporte le fichier')}}
@@ -119,7 +121,10 @@ function vEquipe(){
 }
 
 /* ---------- 2. PLANNING ---------- */
-let mois=null,pinceau='AST';
+let mois=null,pinceau='AST',moitie='';
+/* demi-journées : « MATIN|APRÈS-MIDI » */
+function cStyle(c){if(!c)return null;if(c.includes('|')){const [m,a]=c.split('|'),km=code(m),ka=code(a);return{bg:`linear-gradient(135deg,${m?(km?km.bg:'#ccc'):'#ffffff'} 0 50%,${a?(ka?ka.bg:'#ccc'):'#ffffff'} 50% 100%)`,fg:'#111'}}const k=code(c);return{bg:k?k.bg:'#ccc',fg:k?k.fg:'#111'}}
+const cTxt=c=>c&&c.includes('|')?c.split('|').map(x=>x||'·').join('/'):c;
 function vPlanning(){
   const v=$('#view');
   if(!E.agents.length){v.innerHTML='<h2>Planning</h2><div class="card">Ajoute d\'abord les agents dans l\'onglet <strong>1. Équipe</strong>.</div>';return}
@@ -129,11 +134,12 @@ function vPlanning(){
   const mv=d=>{const x=new Date(y,m-1+d,1);mois=x.getFullYear()+'-'+p2(x.getMonth()+1);render()};
   const semaines=[...new Set(days.map(lundi))];
   const riDe=l=>(E.ri.find(r=>r.du===l)||{}).nom||'';
-  const cell=(a,ds)=>{const c=(E.jours[ds]||{})[a.nom]||'',k=code(c);return `<td class="c" data-a="${esc(a.nom)}" data-d="${ds}" style="${c?`background:${k?k.bg:'#ccc'};color:${k?k.fg:'#111'}`:we(ds)?'background:color-mix(in srgb,var(--ink) 8%,transparent)':''}">${esc(c)}</td>`};
+  const cell=(a,ds)=>{const c=(E.jours[ds]||{})[a.nom]||'',k=cStyle(c);return `<td class="c" data-a="${esc(a.nom)}" data-d="${ds}" style="${c?`background:${k.bg};color:${k.fg}`:we(ds)?'background:color-mix(in srgb,var(--ink) 8%,transparent)':''}">${esc(cTxt(c))}</td>`};
   v.innerHTML=`<h2>Planning</h2>
   <div class="row" style="margin-bottom:8px"><button class="s" id="mp">◀</button><strong style="font-size:18px;min-width:150px;text-align:center">${MO[m-1]} ${y}</strong><button class="s" id="ms">▶</button><button class="s" id="copie">Copier la semaine précédente</button></div>
   <div class="card" style="padding:8px 12px">
   <div class="pal" id="pal">${E.codes.map(k=>`<button data-c="${esc(k.c)}" class="${pinceau===k.c?'on':''}" style="background:${k.bg};color:${k.fg}" title="${esc(k.l)}">${esc(k.c)} <span style="font-weight:400;font-size:12px">${esc(k.l)}</span></button>`).join('')}<button data-c="" class="${pinceau===''?'on':''}">Gomme</button></div>
+  <div class="row" style="margin:2px 0 4px"><span class="mut">Durée :</span><div class="chips" id="moit" style="display:flex;gap:6px">${[['','Journée'],['m','½ Matin'],['a','½ Après-midi']].map(([k,l])=>`<button class="s${moitie===k?' p':''}" data-m="${k}">${l}</button>`).join('')}</div></div>
   <p class="mut" style="margin:4px 0 8px">Choisis un code, puis touche les cases (à la souris tu peux glisser pour en remplir plusieurs). Retoucher une case avec le même code l'efface.</p>
   <div class="scroll" id="gr"><table class="grid"><thead><tr><th class="nm">Agent</th>${days.map(ds=>{const d=new Date(ds+'T12:00');return `<th style="${we(ds)?'background:color-mix(in srgb,var(--ink) 8%,transparent);':''}${ds===td?'outline:2px solid var(--acc)':''}">${'DLMMJVS'[d.getDay()]}<br>${d.getDate()}</th>`}).join('')}</tr></thead>
   <tbody>${E.agents.map((a,i)=>`<tr${i%2===0&&i?' style="border-top:6px solid var(--card)"':''}><th class="nm">${esc(a.nom||'?')} <span class="mut" style="font-size:11px">${esc(a.centre)}</span></th>${days.map(ds=>cell(a,ds)).join('')}</tr>`).join('')}</tbody></table></div></div>
@@ -141,10 +147,14 @@ function vPlanning(){
   <datalist id="dl">${[...new Set(E.ri.map(r=>r.nom).concat(E.agents.map(complet)))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   ${semaines.map(l=>`<div class="row" style="margin-top:6px"><span style="min-width:170px">Semaine du ${fD(l)}</span><input list="dl" data-ri="${l}" value="${esc(riDe(l))}" placeholder="Nom Prénom" style="flex:1;min-width:180px"></div>`).join('')}</div>`;
   $('#mp').onclick=()=>mv(-1);$('#ms').onclick=()=>mv(1);
+  $('#moit').onclick=e=>{const b=e.target.closest('button');if(!b)return;moitie=b.dataset.m;document.querySelectorAll('#moit button').forEach(x=>x.classList.toggle('p',x===b))};
   $('#pal').onclick=e=>{const b=e.target.closest('button');if(!b)return;pinceau=b.dataset.c;document.querySelectorAll('#pal button').forEach(x=>x.classList.toggle('on',x===b))};
   const peindre=(td_,force)=>{const a=td_.dataset.a,ds=td_.dataset.d,J=E.jours[ds]=E.jours[ds]||{};
-    const val=(!force&&J[a]===pinceau)?'':pinceau;if(val)J[a]=val;else delete J[a];if(!Object.keys(J).length)delete E.jours[ds];
-    const k=code(val);td_.textContent=val;td_.style.background=val?(k?k.bg:'#ccc'):(we(ds)?'color-mix(in srgb,var(--ink) 8%,transparent)':'');td_.style.color=val&&k?k.fg:''};
+    let val;const old=J[a]||'';
+    if(!moitie)val=(!force&&old===pinceau)?'':pinceau;
+    else{let [m,aa]=old.includes('|')?old.split('|'):[old,old];if(moitie==='m')m=(!force&&m===pinceau)?'':pinceau;else aa=(!force&&aa===pinceau)?'':pinceau;val=m===aa?m:(m||aa?m+'|'+aa:'')}
+    if(val)J[a]=val;else delete J[a];if(!Object.keys(J).length)delete E.jours[ds];
+    const k=cStyle(val);td_.textContent=cTxt(val);td_.style.background=val?k.bg:(we(ds)?'color-mix(in srgb,var(--ink) 8%,transparent)':'');td_.style.color=val?k.fg:''};
   const g=$('#gr');let drag=false,vu=new Set();
   g.addEventListener('pointerdown',e=>{const t=e.target.closest('td.c');if(!t)return;vu=new Set([t]);peindre(t,false);if(e.pointerType==='mouse'){drag=true;e.preventDefault()}});
   g.addEventListener('pointerover',e=>{if(!drag)return;const t=e.target.closest('td.c');if(t&&!vu.has(t)){vu.add(t);peindre(t,true)}});
@@ -161,8 +171,8 @@ function vCodes(){
   const v=$('#view');
   v.innerHTML=`<h2>Codes &amp; règles</h2>
   <div class="card"><strong>Codes du planning</strong><p class="mut">« Compte comme astreinte » : l'agent apparaît dans l'encadré « D'astreinte ce jour » de l'appli, avec ce libellé.</p>
-  <div class="scroll"><table class="tbl"><thead><tr><th>Code</th><th>Libellé</th><th>Fond</th><th>Texte</th><th>Compte comme astreinte (libellé)</th><th>Astreinte seulement le week-end</th><th></th></tr></thead>
-  <tbody>${E.codes.map((k,i)=>`<tr data-i="${i}"><td><input data-k="c" value="${esc(k.c)}" style="width:70px"></td><td><input data-k="l" value="${esc(k.l)}" style="min-width:150px"></td><td><input type="color" data-k="bg" value="${esc(k.bg)}" style="width:56px;padding:2px"></td><td><input type="color" data-k="fg" value="${esc(k.fg)}" style="width:56px;padding:2px"></td><td><input data-k="ast" value="${esc(k.ast||'')}" placeholder="(non)" style="min-width:160px"></td><td style="text-align:center"><input type="checkbox" data-we="${i}" ${k.we?'checked':''} style="width:24px;height:24px" aria-label="Astreinte seulement le week-end pour ${esc(k.c)}"></td><td><button class="s" data-del="${i}">✕</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Code</th><th>Libellé</th><th>Fond</th><th>Texte</th><th>Compte comme astreinte (libellé)</th><th>Astreinte seulement week-ends et fériés</th><th></th></tr></thead>
+  <tbody>${E.codes.map((k,i)=>`<tr data-i="${i}"><td><input data-k="c" value="${esc(k.c)}" style="width:70px"></td><td><input data-k="l" value="${esc(k.l)}" style="min-width:150px"></td><td><input type="color" data-k="bg" value="${esc(k.bg)}" style="width:56px;padding:2px"></td><td><input type="color" data-k="fg" value="${esc(k.fg)}" style="width:56px;padding:2px"></td><td><input data-k="ast" value="${esc(k.ast||'')}" placeholder="(non)" style="min-width:160px"></td><td style="text-align:center"><input type="checkbox" data-we="${i}" ${k.we?'checked':''} style="width:24px;height:24px" aria-label="Astreinte seulement les week-ends et jours fériés pour ${esc(k.c)}"></td><td><button class="s" data-del="${i}">✕</button></td></tr>`).join('')}</tbody></table></div>
   <button class="p" id="addc" style="margin-top:8px">+ Ajouter un code</button></div>
   <div class="card"><strong>Règles d'astreinte</strong>
   <p class="mut">Affichées aux agents sous leurs jours concernés.</p>
@@ -202,6 +212,8 @@ function vConsignes(){
   <div class="card"><strong>Poste de contrôle (affiché en haut de l'onglet Astreinte)</strong>
   <div class="row"><div style="flex:1;min-width:150px"><label for="pcn">Nom</label><input id="pcn" value="${esc((E.pc||{}).nom||'')}" placeholder="ex. PC routes"></div><div style="flex:1;min-width:150px"><label for="pct">Numéro</label><input id="pct" value="${esc((E.pc||{}).tel||'')}" inputmode="tel"></div></div>
   <div class="row"><div style="flex:1;min-width:150px"><label for="pcr">Rôle</label><input id="pcr" value="${esc((E.pc||{}).role||'')}" placeholder="Poste de contrôle des agents des routes"></div><div style="flex:1;min-width:150px"><label for="pco">Précision</label><input id="pco" value="${esc((E.pc||{}).note||'')}" placeholder="ex. réservé aux agents du département"></div></div></div>
+  <div class="card"><strong>Véhicules renommés</strong><p class="mut">Un par ligne : <em>ancien = nouveau</em>. L'appli remplace l'ancien numéro partout (plannings, renfort, tournées).</p>
+  <textarea id="vre" placeholder="AB012 = AB3456">${esc(Object.entries(E.vehicules||{}).map(([a,n])=>a+' = '+n).join('\n'))}</textarea></div>
   <div class="card"><strong>Informer le RI</strong><label for="rmo">Messages tout prêts (un par ligne, {secteur} = secteur de l'agent)</label><textarea id="rmo">${esc(RI.modeles.join('\n'))}</textarea>
   <label for="rno">Rappel affiché sous le message</label><input id="rno" value="${esc(RI.note||'')}" placeholder="ex. Déneigement généralisé : appeler le RI"></div>
   <div class="card"><strong>Feuille de travail</strong><p class="mut">Laisse vide pour garder les listes de base de l'appli.</p>
@@ -214,6 +226,7 @@ function vConsignes(){
   const sA=()=>{E.appel={titre:$('#ati').value.trim()||'Point du matin',creneau:$('#acr').value.trim(),nom:$('#ano').value.trim(),tel:telFmt($('#ate').value),questions:lignes('aqs').map(qParse)};save()};
   ['ati','acr','ano','ate','aqs'].forEach(i=>$('#'+i).onchange=sA);
   const sP=()=>{const t=telFmt($('#pct').value);E.pc=t?{nom:$('#pcn').value.trim(),tel:t,role:$('#pcr').value.trim(),note:$('#pco').value.trim()}:null;save()};['pcn','pct','pcr','pco'].forEach(i=>$('#'+i).onchange=sP);
+  $('#vre').onchange=()=>{const M={};$('#vre').value.split(/\r?\n/).forEach(l=>{const [a,n]=l.split('=').map(x=>(x||'').trim().toUpperCase());if(a&&n)M[a]=n});E.vehicules=Object.keys(M).length?M:null;save();toast(Object.keys(M).length+' véhicule(s)')};
   const sR=()=>{E.riMsg={modeles:lignes('rmo'),note:$('#rno').value.trim()};save()};['rmo','rno'].forEach(i=>$('#'+i).onchange=sR);
   const sF=()=>{E.feuille={positions:lignes('fpo'),taches:lignes('fta')};save()};['fpo','fta'].forEach(i=>$('#'+i).onchange=sF);
   v.querySelectorAll('[data-me] [data-k]').forEach(i=>i.onchange=()=>{E.memos[+i.closest('[data-me]').dataset.me][i.dataset.k]=i.value.trim();save()});
@@ -234,7 +247,7 @@ function vTournees(){
   <button id="addm">+ Ajouter un modèle</button></div>
   <div class="card"><strong>Cases supplémentaires de la fiche d'intervention</strong><p class="mut">Ajoute les choix propres à ton service, séparés par des virgules.</p>
   ${[['origine','Origine du message'],['info','Information de la situation'],['interv','Autres intervenants'],['infofin','Information de fin d\'intervention']].map(([k,l])=>`<label for="fo_${k}">${l}</label><input id="fo_${k}" data-fo="${k}" value="${esc((fo[k]||[]).join(', '))}" placeholder="ex. PC route, Responsable de secteur">`).join('')}</div>`;
-  v.querySelectorAll('[data-t] input').forEach(inp=>inp.onchange=()=>{const t=E.tournees[+inp.closest('[data-t]').dataset.t];if(inp.dataset.k==='zone'){const c=E.cartes.find(x=>x.k===t.carte);if(c)c.zone=inp.value.trim()}else t[inp.dataset.k]=inp.value.trim();if(inp.dataset.k==='nom'){const c=E.cartes.find(x=>x.k===t.carte);if(c)c.nom=t.nom}save()});
+  v.querySelectorAll('[data-t] input').forEach(inp=>inp.onchange=()=>{const t=E.tournees[+inp.closest('[data-t]').dataset.t];if(inp.dataset.k==='nom'&&t.nom&&t.nom!==inp.value.trim()){t.anciens=[...new Set([...(t.anciens||[]),t.nom])]}if(inp.dataset.k==='zone'){const c=E.cartes.find(x=>x.k===t.carte);if(c)c.zone=inp.value.trim()}else t[inp.dataset.k]=inp.value.trim();if(inp.dataset.k==='nom'){const c=E.cartes.find(x=>x.k===t.carte);if(c)c.nom=t.nom}save()});
   v.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{const t=E.tournees[+b.dataset.tdel];E.cartes=E.cartes.filter(c=>c.k!==t.carte);E.tournees.splice(+b.dataset.tdel,1);save();render()});
   v.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{const t=E.tournees[+b.dataset.cdel];E.cartes=E.cartes.filter(c=>c.k!==t.carte);t.carte='';save();render()});
   let cible=null;v.querySelectorAll('[data-cadd]').forEach(b=>b.onclick=()=>{cible=+b.dataset.cadd;$('#fimg').click()});
@@ -263,12 +276,13 @@ function construire(){
   const pack={...E.extra,type:'jdb-pack',v:1,titre,maj:E.maj,planning,annuaire,roles};
   if(Object.keys(regles).length)pack.regles=regles;else delete pack.regles;
   if(E.cartes.length)pack.cartes=E.cartes;else delete pack.cartes;
-  const T=E.tournees.filter(t=>t.nom);if(T.length)pack.tournees=T.map(t=>({nom:t.nom,coul:t.coul,carte:t.carte||''}));else delete pack.tournees;
+  const T=E.tournees.filter(t=>t.nom);if(T.length)pack.tournees=T.map(t=>{const x={nom:t.nom,coul:t.coul,carte:t.carte||''};const a=(t.anciens||[]).filter(n=>n&&n!==t.nom);if(a.length)x.anciens=[...new Set(a)];return x});else delete pack.tournees;
   const M=E.modeles.filter(m=>m.nom&&m.points.length);if(M.length)pack.modeles=M;else delete pack.modeles;
   const fi={...(E.extra.fi||{}),options:E.fi.options||{}};if(Object.keys(fi.options).length||(fi.champs||[]).length)pack.fi=fi;else delete pack.fi;
   if(E.appel)pack.appel=E.appel;else delete pack.appel;
   if(E.riMsg)pack.ri=E.riMsg;else delete pack.ri;
   if(E.pc&&E.pc.tel)pack.pc=E.pc;else delete pack.pc;
+  if(E.vehicules)pack.vehicules=E.vehicules;else delete pack.vehicules;
   if(E.feuille&&(E.feuille.positions.length||E.feuille.taches.length)){const f={};if(E.feuille.positions.length)f.positions=E.feuille.positions;if(E.feuille.taches.length)f.taches=E.feuille.taches;pack.feuille=f}else delete pack.feuille;
   const ME=E.memos.filter(m=>m.titre&&m.texte);if(ME.length)pack.memos=ME;else delete pack.memos;
   return pack;
@@ -279,7 +293,7 @@ function verifs(){
   if(!A.length)W.push('Aucun agent.');
   const sans=A.filter(a=>!a.tel).map(a=>a.nom||'?');if(sans.length)W.push('Sans téléphone : '+sans.join(', '));
   const dbl=A.map(a=>a.nom).filter((n,i,t)=>n&&t.indexOf(n)!==i);if(dbl.length)W.push('Nom en double : '+[...new Set(dbl)].join(', ')+' (ajoute une initiale, ex. MARTIN J)');
-  const inconnus=new Set();Object.values(E.jours).forEach(j=>Object.values(j).forEach(c=>{if(!code(c))inconnus.add(c)}));if(inconnus.size)W.push('Codes sans définition : '+[...inconnus].join(', '));
+  const inconnus=new Set();Object.values(E.jours).forEach(j=>Object.values(j).forEach(cc=>String(cc).split('|').filter(Boolean).forEach(c=>{if(!code(c))inconnus.add(c)})));if(inconnus.size)W.push('Codes sans définition : '+[...inconnus].join(', '));
   return W;
 }
 
@@ -294,7 +308,7 @@ function vEnvoyer(){
   <li>${(P.tournees||[]).length} tournée(s), ${(P.cartes||[]).length} carte(s), ${(P.modeles||[]).length} modèle(s) de patrouille</li><li>${(P.memos||[]).length} mémo(s)${P.appel?', point du matin':''}${(P.regles&&P.regles.periodes||[]).length?', '+P.regles.periodes.length+' période(s) d\'astreinte':''}</li><li>Taille : ${(txt.length/1024).toFixed(0)} Ko</li></ul>
   ${W.map(w=>`<div class="warn">⚠ ${esc(w)}</div>`).join('')}
   <div class="row"><button class="p" id="share" style="min-height:56px;font-size:17px">Envoyer (WhatsApp, mail…)</button><button id="dl">Télécharger le fichier</button></div></div>
-  <div class="card"><strong>Ce que fait l'agent</strong><ol><li>Il installe l'appli <strong>Journal de bord</strong> et met son nom dans son profil (rond en haut à droite).</li><li>Il reçoit ton fichier : <strong>appui long → Partager → Journal → Importer</strong>.</li><li>Ses jours, son binôme, le RI, les numéros, les tournées et les fiches apparaissent tout seuls.</li></ol>
+  <div class="card"><strong>Ce que fait l'agent</strong><ol><li>Il installe l'appli <strong>Jalons</strong> et met son nom dans son profil (rond en haut à droite).</li><li>Il reçoit ton fichier : <strong>appui long → Partager → Jalons → Importer</strong>.</li><li>Ses jours, son binôme, le RI, les numéros, les tournées et les fiches apparaissent tout seuls.</li></ol>
   <p class="mut">À chaque modification, renvoie le nouveau fichier : il remplace l'ancien chez l'agent, sans toucher à ses trajets, sorties et fiches.</p></div>
   <div class="card"><strong>Confidentialité</strong><p class="mut" style="margin-bottom:0">Ce fichier contient des numéros et des absences : envoie-le seulement aux agents concernés (message privé ou groupe de l'équipe). Ne le publie pas sur internet.</p></div>`;
   const dl=()=>{const b=new Blob([txt],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nomF;document.body.append(a);a.click();a.remove();toast('Fichier téléchargé')};
@@ -309,11 +323,11 @@ $('#fopen').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
   const n=neuf();n.titre=o.titre||(pl&&pl.titre)||'';
   if(pl){n.agents=(pl.personnes||[]).map(p=>({nom:p.nom,prenom:p.prenom||'',complet:p.complet&&p.complet!==(p.nom+' '+(p.prenom||'')).trim()?p.complet:'',centre:p.centre||'',tel:p.tel||''}));
     n.jours=pl.jours||{};n.ri=pl.ri||[];
-    const codes=pl.codes||{},coul=pl.couleurs||{},ast=pl.astreinte||{};const vus=new Set(Object.values(pl.jours||{}).flatMap(j=>Object.values(j)));
+    const codes=pl.codes||{},coul=pl.couleurs||{},ast=pl.astreinte||{};const vus=new Set(Object.values(pl.jours||{}).flatMap(j=>Object.values(j)).flatMap(c=>String(c).split('|')).filter(Boolean));
     const we=pl.astreinteWE||[];n.codes=[...new Set([...Object.keys(codes),...vus])].map(c=>({c,l:codes[c]||c,bg:(coul[c]||[])[0]||'#888888',fg:(coul[c]||[])[1]||'#ffffff',ast:ast[c]||'',we:we.includes(c)}));
     if(!n.codes.length)n.codes=CODES_DEF.map(x=>({...x}))}
-  if(o.type==='jdb-pack'){n.regles={...(o.regles||{}),journee:(o.regles||{}).journee||[],weFin:(o.regles||{}).weFin||'',periodes:(o.regles||{}).periodes||[]};n.appel=o.appel||null;n.riMsg=o.ri||null;n.feuille=o.feuille?{positions:o.feuille.positions||[],taches:o.feuille.taches||[]}:null;n.memos=o.memos||[];n.pc=o.pc||null;n.rolesOrdre=(o.roles||{}).ordre||[];n.cartes=o.cartes||[];n.tournees=(o.tournees||[]).map(t=>({nom:t.nom,coul:t.coul,carte:t.carte||''}));n.modeles=o.modeles||[];n.fi={options:(o.fi||{}).options||{}};
-    const {type,v,titre,maj,planning,annuaire,regles,cartes,tournees,modeles,roles,appel,ri,feuille,memos,pc,...reste}=o;n.extra={...reste,fi:o.fi?{...o.fi,options:undefined}:undefined};if(!n.extra.fi)delete n.extra.fi}
+  if(o.type==='jdb-pack'){n.regles={...(o.regles||{}),journee:(o.regles||{}).journee||[],weFin:(o.regles||{}).weFin||'',periodes:(o.regles||{}).periodes||[]};n.appel=o.appel||null;n.riMsg=o.ri||null;n.feuille=o.feuille?{positions:o.feuille.positions||[],taches:o.feuille.taches||[]}:null;n.memos=o.memos||[];n.pc=o.pc||null;n.vehicules=o.vehicules||null;n.rolesOrdre=(o.roles||{}).ordre||[];n.cartes=o.cartes||[];n.tournees=(o.tournees||[]).map(t=>({nom:t.nom,coul:t.coul,carte:t.carte||'',anciens:t.anciens||[]}));n.modeles=o.modeles||[];n.fi={options:(o.fi||{}).options||{}};
+    const {type,v,titre,maj,planning,annuaire,regles,cartes,tournees,modeles,roles,appel,ri,feuille,memos,pc,vehicules,...reste}=o;n.extra={...reste,fi:o.fi?{...o.fi,options:undefined}:undefined};if(!n.extra.fi)delete n.extra.fi}
   E=n;save();cur='equipe';render();toast('Fichier ouvert : '+(E.titre||'équipe'))};
 
 render();

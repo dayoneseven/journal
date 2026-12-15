@@ -1,6 +1,6 @@
 {
-  "name": "Journal de bord routes",
-  "short_name": "Journal",
+  "name": "Jalons",
+  "short_name": "Jalons",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
