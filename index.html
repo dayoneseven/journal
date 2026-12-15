@@ -502,6 +502,8 @@ function vehDe(ds,nom){const W=nrm(nom).split(/[ .\-]+/).filter(w=>w.length>2);
 function renfortHtml(ds){if(!S.crd)return '';const row=S.crd.jours[ds]||{};
   const L=S.crd.personnes.filter(p=>row[p.nom]&&/renfort/i.test(crdLabel(row[p.nom])));if(!L.length)return '';L.sort((a,b)=>(S.moi&&nrm(b.nom)===nrm(S.moi))-(S.moi&&nrm(a.nom)===nrm(S.moi)));
   return `<div style="margin-top:2px">${L.map(p=>{const v=vehTxt(vehDe(ds,p.complet)),me=S.moi&&nrm(p.nom)===nrm(S.moi);return `<div><span${me?' style="color:var(--acc);font-weight:700"':' style="font-weight:600"'}>${esc(p.complet)}</span>${v?` <span style="display:inline-block;padding:0 7px;border-radius:7px;background:var(--line);font-weight:700">🚛 ${esc(v)}</span>`:' <span class="mut">véhicule non précisé</span>'}</div>`}).join('')}</div>`}
+/* tranches horaires de l'Excel (ex. « 12h-24h ») : pas un rôle d'astreinte, on ne les affiche plus */
+const HORAIRE=/\b\d{1,2}\s*h\s*-\s*\d{1,2}\s*h\b/i;
 /* une seule carte d'astreinte par jour : on garde la source la plus détaillée (mobilisables > hebdo > planning d'équipe) ; les saisies à la main restent toujours */
 function sansDoublons(L){const prio={mob:3,hebdo:2,crd:1},estA=p=>p.src&&prio[p.src]&&/astreinte/i.test(p.type||''),best={};
   L.forEach(p=>{if(estA(p)){const b=best[p.date];if(!b||prio[p.src]>prio[b.src])best[p.date]=p}});
@@ -511,7 +513,7 @@ function rosterJour(ds){
   const G={mine:{},autres:{}};
   const add=(g,role,nom)=>{nom=fullName(String(nom).replace(/\s+—\s+0\d.*$/,'').trim());if(!nom)return;const R=G[g];(R[role]=R[role]||[]);if(!R[role].some(x=>nrm(x)===nrm(nom)))R[role].push(nom)};
   const lab=t=>{t=t.replace(/^Astreinte\s*(—\s*)?/,'').replace(/^\(agent d'astreinte\)$/,'Agent d\'astreinte');return t||'Agent d\'astreinte'};
-  (S.equipe||[]).filter(t=>t.date===ds&&/^Astreinte/.test(t.type)).forEach(t=>add(mine(t.infos[0]||'')?'mine':'autres',lab(t.type),t.qui));
+  (S.equipe||[]).filter(t=>t.date===ds&&/^Astreinte/.test(t.type)&&!HORAIRE.test(t.type)).forEach(t=>add(mine(t.infos[0]||'')?'mine':'autres',lab(t.type),t.qui));
   (S.planning||[]).filter(p=>p.date===ds&&p.src).forEach(p=>(p.infos||[]).forEach(l=>{const m=/^RI : (.+)$/.exec(l);if(m)add('mine','RI',m[1])}));
   if(S.crd){const A=S.crd.astreinte||{},row=S.crd.jours[ds]||{};S.crd.personnes.forEach(p=>{const c=crdAst(row[p.nom]);if(c&&A[c]&&(!astWEseul(c)||weOuFerie(ds)))add('mine',A[c],p.complet)});const ri=crdRI(ds);if(ri)add('mine','RI',ri)}
   const ord=pk('roles',{}).ordre||['Agent d\'astreinte','RI'];
@@ -520,7 +522,8 @@ function rosterJour(ds){
     /* 1. mêmes personnes sous deux libellés : une seule ligne (« Agent 2 · 12h-24h », TDP + TDP (patrouille 4h) → un seul) */
     const F=[];E.forEach(([r,ns])=>{const d=F.find(x=>x[0]!=='RI'&&r!=='RI'&&cle(x[1])===cle(ns));if(!d)F.push([r,ns]);else if(mot(d[0])!==mot(r))d[0]+=' · '+r});
     /* même rôle (ex. TDP) avec moins de personnes déjà toutes citées : ligne en double, on l'enlève */
-    for(let i=F.length-1;i>=0;i--){const [r,ns]=F[i];if(r!=='RI'&&F.some(([r2,n2],j)=>j!==i&&mot(r2)===mot(r)&&n2.length>ns.length&&ns.every(n=>n2.some(x=>nrm(x)===nrm(n)))))F.splice(i,1)}
+    const base=r=>nrm(r).replace(/\(.*?\)/g,'').trim();
+    for(let i=F.length-1;i>=0;i--){const [r,ns]=F[i];if(r!=='RI'&&F.some(([r2,n2],j)=>j!==i&&base(r2)===base(r)&&n2.length>ns.length&&ns.every(n=>n2.some(x=>nrm(x)===nrm(n)))))F.splice(i,1)}
     /* 2. un rôle général déjà détaillé ailleurs (ex. « Agent d'astreinte » = Agent 1 + Agent 2) disparaît */
     return F.filter(([r,ns])=>r==='RI'||ns.length<2||!ns.every(n=>F.some(([r2,n2])=>r2!==r&&r2!=='RI'&&n2.length<ns.length&&n2.some(x=>nrm(x)===nrm(n)))))};
   return{mine:so(G.mine),autres:so(G.autres)};
@@ -535,7 +538,7 @@ function vPlanning(){
   const all=sansDoublons([...S.planning]).sort((a,b)=>(a.date+(a.hd||'')).localeCompare(b.date+(b.hd||'')));
   const estAstP=p=>/astreinte|mobilisable/i.test(p.type||'')||!!(p.code&&S.crd&&crdAst(p.code));
   /* le RI reste sur les cartes d'astreinte, pas sur les tâches du jour (souffleur, élagage, nacelle…) */
-  const infosUtiles=p=>(p.infos||[]).filter(i=>!(/^RI : /.test(i)&&!estAstP(p))&&!(p.src==='crd'&&S.crd&&i===S.crd.titre)&&!/^Binôme : /.test(i));
+  const infosUtiles=p=>(p.infos||[]).filter(i=>!HORAIRE.test(String(i).split(' : ')[0])&&!(/^RI : /.test(i)&&!estAstP(p))&&!(p.src==='crd'&&S.crd&&i===S.crd.titre)&&!/^Binôme : /.test(i));
   const enCours=p=>p.date<=td&&(p.date2||p.date)>=td;
   const auj=all.filter(enCours),fut=all.filter(p=>p.date>td),past=all.filter(p=>(p.date2||p.date)<td).reverse();
   const group=list=>{const by={};list.forEach(p=>(by[p.date]=by[p.date]||[]).push(p));return Object.entries(by)};
@@ -1051,7 +1054,7 @@ const JR3=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
 function vEquipe(){
   const v=$('#view'),td=today();
   const crdT=[];if(S.crd){const T=(S.crd.titre||'Planning d\'équipe').split('—')[0].trim();Object.entries(S.crd.jours).forEach(([ds,row])=>S.crd.personnes.forEach(p=>{const c=row[p.nom];if(c)crdT.push({date:ds,code:c,qui:p.complet,type:T+' — '+crdLabel(c),infos:[T,p.centre||'']})}))}
-  const ALL=S.equipe.concat(crdT);
+  const ALL=S.equipe.filter(t=>!HORAIRE.test(t.type||'')).concat(crdT);
   const dates=[...new Set(ALL.map(t=>t.date))].sort();
   if(!dates.length){v.innerHTML=`<h2>Équipe</h2><div class="card"><p style="margin-top:0">Ici tu verras qui fait quoi chaque jour : astreinte, RI, agents mobilisables avec leur véhicule et la patrouille, activités du planning hebdo.</p><p class="mut">Importe un planning Excel (onglet Planning, ou « Partager → Jalons » depuis WhatsApp / mail) pour remplir cet onglet.</p><button class="p" id="gopl" style="width:100%">Aller au Planning</button></div>`;$('#gopl').onclick=()=>go('planning');return}
   if(!eqDate||!dates.includes(eqDate))eqDate=dates.includes(td)?td:(dates.find(d=>d>=td)||dates[dates.length-1]);

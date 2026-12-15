@@ -70,7 +70,7 @@ function hebdo(wb,me,year){
 }
 
 /* ---------- planning d'astreinte par équipes (feuilles semaine / week-end avec colonne « Agents ») ---------- */
-const ROLE=/ASTREINTE|RESPONSABLE|\d+\s*H\s*-\s*\d+\s*H/;
+const ROLE=/ASTREINTE|RESPONSABLE/;
 const roleName=l=>{const n=norm(l);if(/INTERVENTION|\bRI\b/.test(n))return 'RI';if(/^ASTREINTE\b/.test(n))return 'Astreinte';return clean(l).replace(/\s*\(.*?\)\s*/g,' ').trim()};
 function mobilisables(wb,me,year){
   const res=[],roles={};
