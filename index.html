@@ -203,6 +203,7 @@ function vCircuit(){
     ${mapBlock('cmap')}
     <div class="row" style="margin-top:10px"><button class="p" id="rec">● Démarrer un passage</button></div>
     ${carteBlock(c)}
+    ${consignesHtml(c)}
     <h3>Feuille de route ${shown?'('+shown.notes.length+')':''}</h3>
     <div class="card">${shown&&shown.notes.length?shown.notes.map((n,i)=>`<div class="li"><div class="row"><div style="flex:1"><strong>${i+1}.</strong> ${esc(n.txt)}<div class="mut">${fH(n.t)} · ${ll(n.lat,n.lon)}${i?' · '+fm(distAlong(shown,n)-distAlong(shown,shown.notes[i-1]))+' après le précédent':''}</div></div>
       <button class="s" data-en="${i}">Modifier</button><button class="s" data-dn="${i}">✕</button></div></div>`).join(''):'<span class="mut">Aucune indication.</span>'}
@@ -265,7 +266,7 @@ function showRec(){
   <div id="nx"></div>
   ${mapBlock('rmap')}
   <button class="p" id="rn" style="width:100%;min-height:64px;font-size:20px;margin-top:10px">+ Indication ici</button>
-  <div class="row" style="margin-top:8px"><button id="rf">Suivre ma position : oui</button><button id="rh">Réduire</button>${c.carte?'<button id="rcarte">🗺️ Carte</button>':''}</div>
+  <div class="row" style="margin-top:8px"><button id="rf">Suivre ma position : oui</button><button id="rh">Réduire</button>${c.carte?'<button id="rcarte">🗺️ Carte</button>':''}${consignesDe(c).length?'<button id="rnotes">📝 Notes</button>':''}</div>
   <button class="bad" id="rs" style="width:100%;margin-top:8px">■ Terminer le passage</button>
   <p class="mut">Garde l'écran allumé (l'appli essaie de l'empêcher de se mettre en veille) : un navigateur ne capte plus le GPS quand l'écran est éteint.</p>`;
   recMap=MapView($('#rmap'));recMap.follow=true;bindMap(recMap,ov);
@@ -292,6 +293,7 @@ function showRec(){
   $('#rf').onclick=e=>{recMap.follow=!recMap.follow;e.target.textContent='Suivre ma position : '+(recMap.follow?'oui':'non');upd()};
   $('#rh').onclick=()=>{ov.style.display='none';showMini()};
   $('#rs').onclick=stopRec;
+  if($('#rnotes'))$('#rnotes').onclick=()=>{const d=$('#dlg');d.innerHTML=`<div style="max-height:75vh;overflow:auto">${consignesHtml(c)}</div><button class="p" id="rnx" style="width:100%;margin-top:8px">Fermer</button>`;$('#rnx').onclick=()=>d.close();d.showModal()};
   if($('#rcarte'))$('#rcarte').onclick=()=>{clearInterval(recTimer);viewCarte(c.carte)};
   clearInterval(recTimer);recTimer=setInterval(upd,1000);upd();
 }
@@ -1036,6 +1038,9 @@ function vFicheP(){
 function carte(k){return pk('cartes',[]).find(x=>x.k===k)}
 /* cartes de détail : une carte avec « de: <clé> » est un zoom de la carte principale */
 function zooms(k){return k?pk('cartes',[]).filter(x=>x.de===k):[]}
+/* notes écrites de la tournée (pack privé de l'équipe) : tournees[].consignes=[{titre,lignes:[]}] */
+function consignesDe(c){const t=pk('tournees',[]).find(t=>t.nom===c.nom||(t.anciens||[]).includes(c.nom));return (t&&t.consignes)||[]}
+function consignesHtml(c){const K=consignesDe(c);if(!K.length)return '';return `<h3>📝 Notes de la tournée</h3>`+K.map(k=>`<details class="card" style="margin-bottom:8px"${K.length===1?' open':''}><summary style="font-weight:700;cursor:pointer">${esc(k.titre||'Notes')}</summary>${k.info?`<div class="mut" style="margin:6px 0">${esc(k.info)}</div>`:''}<ol style="margin:8px 0 0;padding-left:22px;line-height:1.45">${(k.lignes||[]).map(l=>`<li style="margin-bottom:4px">${esc(l)}</li>`).join('')}</ol></details>`).join('')}
 function carteBlock(c){const k=carte(c.carte);if(!pk('cartes',[]).length)return '';const Z=zooms(c.carte);
   return `<div class="card"><label for="csel" style="margin-top:0">Carte papier de la tournée</label><select id="csel"><option value="">— Aucune —</option>${pk('cartes',[]).filter(x=>!x.de).map(x=>`<option value="${x.k}"${x.k===c.carte?' selected':''}>${esc(x.nom)}</option>`).join('')}</select>
   ${k?`<div class="mut" style="margin:6px 0">${esc(k.zone)}</div><img src="${k.img}" alt="Carte ${esc(k.nom)}" id="cimg" style="width:100%;border-radius:10px;display:block;cursor:zoom-in"><div class="mut">Touche la carte pour l'agrandir.</div>

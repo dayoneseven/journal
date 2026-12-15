@@ -92,6 +92,8 @@ const lundi=ds=>{const d=new Date(ds+'T12:00');const g=(d.getDay()+6)%7;d.setDat
 /* ---------- navigation ---------- */
 let cur='equipe';
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b){cur=b.dataset.v;render();scrollTo(0,0)}};
+function consTxt(K){return (K||[]).map(k=>['# '+(k.titre||'Notes')].concat(k.info?['> '+k.info]:[],k.lignes||[]).join('\n')).join('\n\n')}
+function consParse(t){const K=[];let k=null;t.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{if(l.startsWith('#')){k={titre:l.replace(/^#+\s*/,''),lignes:[]};K.push(k)}else{if(!k){k={titre:'Notes',lignes:[]};K.push(k)}if(l.startsWith('>'))k.info=((k.info?k.info+' ':'')+l.replace(/^>\s*/,''));else k.lignes.push(l)}});return K}
 function render(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur));({equipe:vEquipe,planning:vPlanning,codes:vCodes,tournees:vTournees,consignes:vConsignes,envoyer:vEnvoyer})[cur]()}
 
 /* ---------- 1. ÉQUIPE ---------- */
@@ -240,13 +242,15 @@ function vTournees(){
   v.innerHTML=`<h2>Tournées &amp; fiches</h2>
   <div class="card"><strong>Tournées</strong><p class="mut">Ajoutées automatiquement chez les agents. Tu peux joindre une photo ou un scan de la carte (elle sera allégée).</p>
   ${E.tournees.map((t,i)=>{const c=E.cartes.find(x=>x.k===t.carte);return `<div class="card" data-t="${i}" style="margin-bottom:8px"><div class="row"><input type="color" data-k="coul" value="${esc(t.coul||'#ff5a00')}" style="width:52px;padding:2px"><input data-k="nom" value="${esc(t.nom)}" placeholder="Nom de la tournée" style="flex:1;min-width:180px"><button class="s" data-tdel="${i}">✕</button></div>
-   <div class="row" style="margin-top:6px">${c?`<img src="${c.img}" alt="" style="height:70px;border-radius:6px"><input data-k="zone" value="${esc(c.zone||'')}" placeholder="Secteurs / routes (facultatif)" style="flex:1;min-width:160px"><button class="s" data-cdel="${i}">Retirer la carte</button>`:`<button class="s" data-cadd="${i}">+ Joindre une carte (photo)</button>`}</div></div>`}).join('')}
+   <div class="row" style="margin-top:6px">${c?`<img src="${c.img}" alt="" style="height:70px;border-radius:6px"><input data-k="zone" value="${esc(c.zone||'')}" placeholder="Secteurs / routes (facultatif)" style="flex:1;min-width:160px"><button class="s" data-cdel="${i}">Retirer la carte</button>`:`<button class="s" data-cadd="${i}">+ Joindre une carte (photo)</button>`}</div>
+   <details style="margin-top:6px"${(t.consignes||[]).length?' open':''}><summary class="mut" style="cursor:pointer">📝 Notes de la tournée (déroulé du circuit)</summary><p class="mut" style="margin:4px 0">Une étape par ligne. Une ligne qui commence par <b>#</b> ouvre une nouvelle partie (ex. « # Neige », « # Spécial salage »). Une ligne qui commence par <b>&gt;</b> est une remarque sous le titre.</p><textarea data-tn="${i}" rows="8" placeholder="# Neige&#10;Début : rond-point …&#10;→ RD … demi-tour …">${esc(consTxt(t.consignes))}</textarea></details></div>`}).join('')}
   <button class="p" id="addt">+ Ajouter une tournée</button><input type="file" id="fimg" accept="image/*" hidden></div>
   <div class="card"><strong>Modèles de fiche de patrouille</strong><p class="mut">Un point par ligne, dans l'ordre du parcours.</p>
   ${E.modeles.map((m,i)=>`<div data-m="${i}" style="margin-bottom:10px"><div class="row"><input data-k="nom" value="${esc(m.nom)}" placeholder="Nom du modèle" style="flex:1"><button class="s" data-mdel="${i}">✕</button></div><textarea data-k="points" placeholder="RD … giratoire de …&#10;RD … PR …" style="margin-top:6px">${esc((m.points||[]).join('\n'))}</textarea></div>`).join('')}
   <button id="addm">+ Ajouter un modèle</button></div>
   <div class="card"><strong>Cases supplémentaires de la fiche d'intervention</strong><p class="mut">Ajoute les choix propres à ton service, séparés par des virgules.</p>
   ${[['origine','Origine du message'],['info','Information de la situation'],['interv','Autres intervenants'],['infofin','Information de fin d\'intervention']].map(([k,l])=>`<label for="fo_${k}">${l}</label><input id="fo_${k}" data-fo="${k}" value="${esc((fo[k]||[]).join(', '))}" placeholder="ex. PC route, Responsable de secteur">`).join('')}</div>`;
+  v.querySelectorAll('[data-tn]').forEach(ta=>ta.onchange=()=>{E.tournees[+ta.dataset.tn].consignes=consParse(ta.value);save()});
   v.querySelectorAll('[data-t] input').forEach(inp=>inp.onchange=()=>{const t=E.tournees[+inp.closest('[data-t]').dataset.t];if(inp.dataset.k==='nom'&&t.nom&&t.nom!==inp.value.trim()){t.anciens=[...new Set([...(t.anciens||[]),t.nom])]}if(inp.dataset.k==='zone'){const c=E.cartes.find(x=>x.k===t.carte);if(c)c.zone=inp.value.trim()}else t[inp.dataset.k]=inp.value.trim();if(inp.dataset.k==='nom'){const c=E.cartes.find(x=>x.k===t.carte);if(c)c.nom=t.nom}save()});
   v.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{const t=E.tournees[+b.dataset.tdel];E.cartes=E.cartes.filter(c=>c.k!==t.carte);E.tournees.splice(+b.dataset.tdel,1);save();render()});
   v.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{const t=E.tournees[+b.dataset.cdel];E.cartes=E.cartes.filter(c=>c.k!==t.carte);t.carte='';save();render()});
@@ -276,7 +280,7 @@ function construire(){
   const pack={...E.extra,type:'jdb-pack',v:1,titre,maj:E.maj,planning,annuaire,roles};
   if(Object.keys(regles).length)pack.regles=regles;else delete pack.regles;
   if(E.cartes.length)pack.cartes=E.cartes;else delete pack.cartes;
-  const T=E.tournees.filter(t=>t.nom);if(T.length)pack.tournees=T.map(t=>{const x={nom:t.nom,coul:t.coul,carte:t.carte||''};const a=(t.anciens||[]).filter(n=>n&&n!==t.nom);if(a.length)x.anciens=[...new Set(a)];return x});else delete pack.tournees;
+  const T=E.tournees.filter(t=>t.nom);if(T.length)pack.tournees=T.map(t=>{const x={nom:t.nom,coul:t.coul,carte:t.carte||''};if((t.consignes||[]).length)x.consignes=t.consignes;const a=(t.anciens||[]).filter(n=>n&&n!==t.nom);if(a.length)x.anciens=[...new Set(a)];return x});else delete pack.tournees;
   const M=E.modeles.filter(m=>m.nom&&m.points.length);if(M.length)pack.modeles=M;else delete pack.modeles;
   const fi={...(E.extra.fi||{}),options:E.fi.options||{}};if(Object.keys(fi.options).length||(fi.champs||[]).length)pack.fi=fi;else delete pack.fi;
   if(E.appel)pack.appel=E.appel;else delete pack.appel;
@@ -326,7 +330,7 @@ $('#fopen').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
     const codes=pl.codes||{},coul=pl.couleurs||{},ast=pl.astreinte||{};const vus=new Set(Object.values(pl.jours||{}).flatMap(j=>Object.values(j)).flatMap(c=>String(c).split('|')).filter(Boolean));
     const we=pl.astreinteWE||[];n.codes=[...new Set([...Object.keys(codes),...vus])].map(c=>({c,l:codes[c]||c,bg:(coul[c]||[])[0]||'#888888',fg:(coul[c]||[])[1]||'#ffffff',ast:ast[c]||'',we:we.includes(c)}));
     if(!n.codes.length)n.codes=CODES_DEF.map(x=>({...x}))}
-  if(o.type==='jdb-pack'){n.regles={...(o.regles||{}),journee:(o.regles||{}).journee||[],weFin:(o.regles||{}).weFin||'',periodes:(o.regles||{}).periodes||[]};n.appel=o.appel||null;n.riMsg=o.ri||null;n.feuille=o.feuille?{positions:o.feuille.positions||[],taches:o.feuille.taches||[]}:null;n.memos=o.memos||[];n.pc=o.pc||null;n.vehicules=o.vehicules||null;n.rolesOrdre=(o.roles||{}).ordre||[];n.cartes=o.cartes||[];n.tournees=(o.tournees||[]).map(t=>({nom:t.nom,coul:t.coul,carte:t.carte||'',anciens:t.anciens||[]}));n.modeles=o.modeles||[];n.fi={options:(o.fi||{}).options||{}};
+  if(o.type==='jdb-pack'){n.regles={...(o.regles||{}),journee:(o.regles||{}).journee||[],weFin:(o.regles||{}).weFin||'',periodes:(o.regles||{}).periodes||[]};n.appel=o.appel||null;n.riMsg=o.ri||null;n.feuille=o.feuille?{positions:o.feuille.positions||[],taches:o.feuille.taches||[]}:null;n.memos=o.memos||[];n.pc=o.pc||null;n.vehicules=o.vehicules||null;n.rolesOrdre=(o.roles||{}).ordre||[];n.cartes=o.cartes||[];n.tournees=(o.tournees||[]).map(t=>({nom:t.nom,coul:t.coul,carte:t.carte||'',anciens:t.anciens||[],consignes:t.consignes||[]}));n.modeles=o.modeles||[];n.fi={options:(o.fi||{}).options||{}};
     const {type,v,titre,maj,planning,annuaire,regles,cartes,tournees,modeles,roles,appel,ri,feuille,memos,pc,vehicules,...reste}=o;n.extra={...reste,fi:o.fi?{...o.fi,options:undefined}:undefined};if(!n.extra.fi)delete n.extra.fi}
   E=n;save();cur='equipe';render();toast('Fichier ouvert : '+(E.titre||'équipe'))};
 
