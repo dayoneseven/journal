@@ -520,6 +520,8 @@ function rosterJour(ds){
     const cle=ns=>ns.map(nrm).sort().join('|'),mot=r=>nrm(r).split(/[ (]/)[0];
     /* 1. mêmes personnes sous deux libellés : une seule ligne (« Agent 2 · 12h-24h », TDP + TDP (patrouille 4h) → un seul) */
     const F=[];E.forEach(([r,ns])=>{const d=F.find(x=>x[0]!=='RI'&&r!=='RI'&&cle(x[1])===cle(ns));if(!d)F.push([r,ns]);else if(mot(d[0])!==mot(r))d[0]+=' · '+r});
+    /* même rôle (ex. TDP) avec moins de personnes déjà toutes citées : ligne en double, on l'enlève */
+    for(let i=F.length-1;i>=0;i--){const [r,ns]=F[i];if(r!=='RI'&&F.some(([r2,n2],j)=>j!==i&&mot(r2)===mot(r)&&n2.length>ns.length&&ns.every(n=>n2.some(x=>nrm(x)===nrm(n)))))F.splice(i,1)}
     /* 2. un rôle général déjà détaillé ailleurs (ex. « Agent d'astreinte » = Agent 1 + Agent 2) disparaît */
     return F.filter(([r,ns])=>r==='RI'||ns.length<2||!ns.every(n=>F.some(([r2,n2])=>r2!==r&&r2!=='RI'&&n2.length<ns.length&&n2.some(x=>nrm(x)===nrm(n)))))};
   return{mine:so(G.mine),autres:so(G.autres)};
@@ -534,7 +536,7 @@ function vPlanning(){
   const all=sansDoublons([...S.planning]).sort((a,b)=>(a.date+(a.hd||'')).localeCompare(b.date+(b.hd||'')));
   const estAstP=p=>/astreinte|mobilisable/i.test(p.type||'')||!!(p.code&&S.crd&&crdAst(p.code));
   /* le RI reste sur les cartes d'astreinte, pas sur les tâches du jour (souffleur, élagage, nacelle…) */
-  const infosUtiles=p=>(p.infos||[]).filter(i=>!(/^RI : /.test(i)&&!estAstP(p))&&!(p.src==='crd'&&S.crd&&i===S.crd.titre));
+  const infosUtiles=p=>(p.infos||[]).filter(i=>!(/^RI : /.test(i)&&!estAstP(p))&&!(p.src==='crd'&&S.crd&&i===S.crd.titre)&&!/^Binôme : /.test(i));
   const enCours=p=>p.date<=td&&(p.date2||p.date)>=td;
   const auj=all.filter(enCours),fut=all.filter(p=>p.date>td),past=all.filter(p=>(p.date2||p.date)<td).reverse();
   const group=list=>{const by={};list.forEach(p=>(by[p.date]=by[p.date]||[]).push(p));return Object.entries(by)};
