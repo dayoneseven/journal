@@ -52,7 +52,7 @@ table{border-collapse:collapse}
 <div id="toast"></div>
 <input type="file" id="fopen" accept=".txt,.json,text/plain,application/json" hidden>
 <script>
-{
+(function(){
 const KEY='jdb_editeur';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -336,7 +336,7 @@ $('#fopen').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 
 render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-}
+})();
 </script>
 </body>
 </html>

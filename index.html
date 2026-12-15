@@ -59,10 +59,10 @@ textarea{min-height:90px}
 <button data-v="brouillon"><b>✎</b>Brouillon</button>
 <button data-v="plus"><b>≡</b>Plus</button>
 </nav>
-<script>window.addEventListener('error',e=>{try{const d=document.createElement('div');d.textContent='Erreur : '+(e.message||'inconnue')+' — touche pour recharger';d.style.cssText='position:fixed;left:8px;right:8px;bottom:90px;z-index:30;background:#d62828;color:#fff;padding:12px;border-radius:12px;font:600 15px system-ui';d.onclick=()=>location.reload();document.body.append(d)}catch(x){}})</script>
+<script>window.addEventListener('error',e=>{try{let d=document.getElementById('jerr');if(!d){d=document.createElement('div');d.id='jerr';d.style.cssText='position:fixed;left:8px;right:8px;bottom:90px;z-index:30;background:#d62828;color:#fff;padding:12px;border-radius:12px;font:600 15px system-ui;max-height:40vh;overflow:auto';d.onclick=()=>location.reload();document.body.append(d)}const l=document.createElement('div');l.textContent='Erreur : '+(e.message||'inconnue')+(e.lineno?' (ligne '+e.lineno+')':'')+' — touche pour recharger';d.append(l)}catch(x){}})</script>
 <script src="import.js"></script>
 <script>
-{
+(function(){
 const KEY='jdb_v1';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1658,7 +1658,8 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator
   // au retour dans l'appli après une longue absence, vérifie s'il y a une mise à jour
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
 }
-}
+window.go=go;
+})();
 </script>
 </body>
 </html>
