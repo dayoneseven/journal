@@ -484,10 +484,7 @@ function astInfo(ds,type,code){
   const semaineSeule=astWEseul(code)&&!weOuFerie(ds);
   J.forEach(x=>{const t=semaineSeule?(x.texteSemaine??String(x.texte).split(/ — d'astreinte| - d'astreinte/i)[0]):x.texte;if(t)L.push('🕓 '+t)});
   const estAst=/astreinte/i.test(type||'')||(J.length&&!astWEseul(code))||(astWEseul(code)&&weOuFerie(ds));
-  const per=estAst&&!(astWEseul(code)&&!estWE(ds))?periodeDe(ds):null;/* TDP un férié de semaine : pas de période « semaine », la ligne férié ci-dessous s'applique */
-  if(per)L.push('🕓 Astreinte'+(per.nom?' '+per.nom.toLowerCase():'')+' : '+perTxt(per));
-  if(RG.weFin&&estAst&&(per?(!!ferie(ds)&&!estWE(ds)):weOuFerie(ds))){const n=addDays(ds,1),jn=new Date(n+'T12:00');const f=ferie(ds);
-    L.push('🕓 '+(f?f+' — ':'')+'astreinte jusqu\'au '+JRS[jn.getDay()].toLowerCase()+' '+fD(jn)+' '+RG.weFin+(weOuFerie(n)?'':' (reprise du travail)'))}
+  /* plus d'horaires d'astreinte affichés (période OSIRIS, fin le lendemain…) : ils induisaient en erreur ; ils restent dans les mémos */
   return L;
 }
 function fullName(n){
@@ -531,7 +528,7 @@ function rosterJour(ds){
 function rosterLines(R){return R.map(([r,ns])=>`<div style="padding:3px 0"><span class="mut">${esc(r)} :</span> ${ns.map(n=>{const t=telOf(n);const me=S.moi&&nrm(n).split(/[ -]/).includes(nrm(S.moi).split(' ')[0]);const cr=P&&P.createur&&nrm(P.createur).split(' ').every(w=>nrm(n).split(/[ -]/).includes(w));return `<strong${me?' style="color:var(--acc)"':''}>${esc(n)}${cr?' <span title="Créateur de l\'appli">⭐</span>':''}</strong>${t?' '+telLink(t):''}`}).join(' · ')}</div>`).join('')}
 function rosterHtml(ds){const R=rosterJour(ds);if(!R.mine.length&&!R.autres.length)return '';const W=mesCentres();
   return `<div style="margin-top:8px;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 9%,transparent)"><div style="font-weight:700;margin-bottom:4px">D'astreinte ce jour${W.size?' — mon secteur':''}</div>${rosterLines(R.mine)||'<div class="mut">Personne de ton secteur dans les plannings importés.</div>'}
-  ${periodeDe(ds)&&!(ferie(ds)&&!estWE(ds)&&pk('regles',{}).weFin)?`<div class="mut" style="margin-top:4px">Période d'astreinte : ${esc(perTxt(periodeDe(ds)))}.</div>`:weOuFerie(ds)&&pk('regles',{}).weFin?`<div class="mut" style="margin-top:4px">${esc(ferie(ds)||'Week-end')} : astreinte jusqu'au lendemain ${esc(pk('regles',{}).weFin)}.</div>`:''}
+
   ${R.autres.length?`<details style="margin-top:6px"><summary class="mut" style="cursor:pointer">Autres centres (${R.autres.reduce((n,[,l])=>n+l.length,0)})</summary>${rosterLines(R.autres)}</details>`:''}</div>`}
 function vPlanning(){
   const v=$('#view'),td=today(),now=new Date();
