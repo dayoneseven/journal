@@ -223,7 +223,12 @@ function vConsignes(){
   <label for="fta">Tâches (une par ligne)</label><textarea id="fta" style="min-height:140px" placeholder="14 — Viabilité hivernale">${esc(F.taches.join('\n'))}</textarea></div>
   <div class="card"><strong>Mémos de l'équipe</strong><p class="mut">Consignes, horaires, règles… Les agents les retrouvent dans Plus → Mémos et en demandant à Pilou.</p>
   ${E.memos.map((m,i)=>`<div data-me="${i}" style="margin-bottom:10px"><div class="row"><input data-k="titre" value="${esc(m.titre)}" placeholder="Titre" style="flex:1"><button class="s" data-mdel="${i}">✕</button></div><textarea data-k="texte" style="margin-top:6px">${esc(m.texte)}</textarea></div>`).join('')}
-  <button id="madd">+ Ajouter un mémo</button></div>`;
+  <button id="madd">+ Ajouter un mémo</button></div>
+  <div class="card"><strong>📚 Documents (PDF)</strong><p class="mut">Règlements, dotation, fiche de poste… Les agents les lisent dans Plus → Documents, même sans réseau. Ils voyagent dans le fichier d'équipe : ne mets que des documents que tes agents ont le droit d'avoir.</p>
+  ${DOCS().map((d,i)=>`<div data-do="${i}" style="border-top:1px solid var(--line);padding:8px 0"><div class="row"><input data-k="titre" value="${esc(d.titre)}" placeholder="Titre" style="flex:2;min-width:180px"><select data-k="cat" style="flex:1;min-width:130px">${[...new Set([...DOC_CATS,d.cat||''])].filter(Boolean).map(c=>`<option${c===d.cat?' selected':''}>${esc(c)}</option>`).join('')}</select><button class="s" data-ddel="${i}">✕</button></div>
+   <div class="row"><input data-k="desc" value="${esc(d.desc||'')}" placeholder="Résumé (facultatif)" style="flex:2;min-width:180px"><input data-k="date" value="${esc(d.date||'')}" placeholder="Version / date" style="flex:1;min-width:110px"></div>
+   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-k="portee" ${d.portee==='savoie'?'checked':''} style="width:auto"> Valable pour tous les agents du département</label><div class="mut">${esc(d.nom||'')} · ${Math.round((d.taille||0)/1024)} Ko</div></div>`).join('')}
+  <button id="daddb" style="margin-top:6px">+ Ajouter un PDF</button><input type="file" id="dadd" accept="application/pdf,.pdf" multiple hidden></div>`;
   const lignes=id=>$('#'+id).value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const sA=()=>{E.appel={titre:$('#ati').value.trim()||'Point du matin',creneau:$('#acr').value.trim(),nom:$('#ano').value.trim(),tel:telFmt($('#ate').value),questions:lignes('aqs').map(qParse)};save()};
   ['ati','acr','ano','ate','aqs'].forEach(i=>$('#'+i).onchange=sA);
@@ -234,7 +239,16 @@ function vConsignes(){
   v.querySelectorAll('[data-me] [data-k]').forEach(i=>i.onchange=()=>{E.memos[+i.closest('[data-me]').dataset.me][i.dataset.k]=i.value.trim();save()});
   v.querySelectorAll('[data-mdel]').forEach(b=>b.onclick=()=>{E.memos.splice(+b.dataset.mdel,1);save();render()});
   $('#madd').onclick=()=>{E.memos.push({titre:'',texte:''});save();render()};
+  v.querySelectorAll('[data-do] [data-k]').forEach(i=>i.onchange=()=>{const d=DOCS()[+i.closest('[data-do]').dataset.do];if(i.dataset.k==='portee')d.portee=i.checked?'savoie':'equipe';else d[i.dataset.k]=i.value.trim();save()});
+  v.querySelectorAll('[data-ddel]').forEach(b=>b.onclick=()=>{if(!confirm('Retirer ce document du fichier d\'équipe ?'))return;DOCS().splice(+b.dataset.ddel,1);save();render()});
+  $('#daddb').onclick=()=>$('#dadd').click();
+  $('#dadd').onchange=async e=>{for(const f of [...e.target.files]){if(f.size>3e6){toast(f.name+' : trop lourd (3 Mo max)');continue}
+    const b=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.readAsDataURL(f)});
+    DOCS().push({id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),titre:f.name.replace(/\.pdf$/i,'').replace(/[_-]+/g,' '),cat:'Règlements',desc:'',date:'',portee:'savoie',nom:f.name,type:'application/pdf',taille:f.size,data:b})}
+    save();render();toast('Document ajouté : pense à choisir sa catégorie')};
 }
+const DOC_CATS=['Mon poste','Règlements','Tenue et EPI','Conventions','Signalisation','Formulaires'];
+function DOCS(){E.extra=E.extra||{};E.extra.docs=E.extra.docs||[];return E.extra.docs}
 
 /* ---------- 4. TOURNÉES & FICHES ---------- */
 function vTournees(){
