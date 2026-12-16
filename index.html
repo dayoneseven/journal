@@ -64,7 +64,7 @@ textarea{min-height:90px}
 <script>
 (function(){
 const KEY='jdb_v1';
-const APPV=37; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
+const APPV=38; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -212,7 +212,7 @@ function bindMap(m,root){root.querySelectorAll('[data-z]').forEach(b=>b.onclick=
 
 /* ---------- navigation ---------- */
 let cur='circuits',arg=null;
-function go(v,a){arretMedia();if(v!=='carnet')carLock();cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus',donner:'plus',qrenvoi:'plus',qrrecv:'plus',options:'plus',atelier:'plus',docs:'plus',stats:'planning',bilan:'planning',carnet:'brouillon'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();try{flocons()}catch(e){}scrollTo(0,0)}
+function go(v,a,h){if(!h&&!window.__pop){try{history.pushState({v,a:a??null},'')}catch(e){}}arretMedia();if(v!=='carnet')carLock();cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus',donner:'plus',qrenvoi:'plus',qrrecv:'plus',options:'plus',atelier:'plus',docs:'plus',stats:'planning',bilan:'planning',carnet:'brouillon'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();try{flocons()}catch(e){}scrollTo(0,0)}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
 function render(){const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos,donner:vDonner,qrenvoi:vQrEnvoi,qrrecv:vQrRecv,options:vOptions,docs:vDocs,atelier:vAtelier,stats:vStats,bilan:vBilan,carnet:vCarnet}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
 
@@ -536,7 +536,10 @@ function astInfo(ds,type,code){
   const semaineSeule=astWEseul(code)&&!weOuFerie(ds);
   J.forEach(x=>{const t=semaineSeule?(x.texteSemaine??String(x.texte).split(/ — d'astreinte| - d'astreinte/i)[0]):x.texte;if(t)L.push('🕓 '+t)});
   const estAst=/astreinte/i.test(type||'')||(J.length&&!astWEseul(code))||(astWEseul(code)&&weOuFerie(ds));
-  /* plus d'horaires d'astreinte affichés (périodes, fin le lendemain…) : ils induisaient en erreur ; ils restent dans les mémos */
+  /* AST (bleu) : fin le lendemain du dernier jour à 7h30 ; si le bloc finit un vendredi, fin le samedi à 4h00 */
+  if(code&&crdAst(code)&&!astWEseul(code)){const A=new Set(S.planning.filter(p=>p.src==='crd'&&p.code&&crdAst(p.code)&&!astWEseul(p.code)).map(p=>p.date));
+    if(A.has(ds)){let f=ds;while(A.has(addDays(f,1)))f=addDays(f,1);const ven=new Date(f+'T12:00').getDay()===5,fin=addDays(f,1),dt=new Date(fin+'T12:00');
+      L.push('🕓 Fin d\'astreinte : '+JR3[dt.getDay()]+' '+fD(fin+'T12:00')+' à '+(ven?'4h00':'7h30'))}}
   return L;
 }
 function fullName(n){
@@ -1158,6 +1161,8 @@ function vTuto(){
    ['4. Astreinte','<ul><li><strong>● Départ astreinte</strong> (aussi sur l\'accueil) note l\'heure et la position.</li><li><strong>+ Événement</strong> : heure, lieu (RD, PR), ce qui s\'est passé, avec des raccourcis (Accident, Arbre sur chaussée, pas de blessé…).</li><li><strong>📝 Fiche d\'intervention</strong> pré-remplie (déclenchement, intervention, fin).</li><li><strong>Fin de sortie</strong> → compte rendu prêt à envoyer au chef sur WhatsApp.</li><li>Astuce : appui long sur l\'icône de l\'appli → fais glisser <strong>« Départ astreinte »</strong> sur ton écran d\'accueil.</li></ul>'],
    ['5. Tournées','Pour toute tournée répétitive (salage, patrouille, fauchage, surveillance…) : <strong>● Démarrer</strong> enregistre le trajet, <strong>+ Indication ici</strong> note un repère. Le 1<sup>er</sup> passage devient la référence : ensuite l\'appli annonce les repères et vibre. <strong>Partager</strong> une tournée à un collègue qui ne la connaît pas. Garde l\'écran allumé pendant l\'enregistrement.'],
    ['6. Plus','<strong>Fiches de patrouille</strong> (modèle de ton centre ou tes propres points), <strong>planning d\'équipe</strong>, <strong>annuaire</strong>, <strong>Export & sauvegarde</strong> (journal .TXT de tout ce que tu as noté, à sortir le jour où il y a un souci).'],
+   ['📥 Récupérer les plannings du chef','<ol style="margin:0;padding-left:20px"><li>Le chef t\'envoie le planning (fichier <strong>Excel .xlsm</strong> hebdo ou astreinte/mobilisables, ou le <strong>fichier d\'équipe .txt</strong>) sur <strong>WhatsApp</strong> ou par mail.</li><li>Dans WhatsApp, fais un <strong>appui long</strong> sur le fichier → <strong>Partager</strong> (◁ ou ⋮) → <strong>RICKY</strong>.</li><li>RICKY montre ce qu\'il a trouvé (tes jours, l\'équipe) → touche <strong>Importer</strong>.</li><li>Pas de RICKY dans la liste ? Touche d\'abord le fichier pour le <strong>télécharger</strong>, puis dans RICKY : accueil → <strong>📥 Importer un planning</strong> → choisis-le dans <strong>Téléchargements</strong>.</li></ol><p class="mut" style="margin-bottom:0">Le planning des tâches arrive le <strong>vendredi</strong> : refais l\'import chaque semaine. Réimporter remplace l\'ancien, sans toucher à tes trajets ni à tes notes.</p>'],
+   ['🧰 Préparer le fichier d\'équipe (chef)','<p style="margin-top:0">Sur un PC, ouvre l\'<strong>Espace chef</strong> (lien sur la clé USB ou Plus → Mon pack d\'équipe).</p><ol style="margin:0;padding-left:20px"><li><strong>Pré-remplir</strong> : bouton <strong>Ouvrir un fichier</strong> → choisis le <strong>dernier fichier d\'équipe</strong> envoyé. Tout est repris (agents, planning, tournées, cartes, mémos, documents) : tu ne changes que ce qui a bougé.</li><li><strong>1. Équipe</strong> : agents, centre, téléphone.</li><li><strong>2. Planning</strong> : touche un code (AST, RTT, CA, F…) puis les cases. Demi-journée : mode ½.</li><li><strong>3. Codes et règles</strong> · <strong>4. Tournées et fiches</strong> (cartes, notes du circuit) · <strong>5. Consignes</strong> (point du matin, mémos, documents PDF).</li><li><strong>6. Envoyer</strong> : chaque envoi prend un <strong>nouveau numéro de version</strong> → WhatsApp aux agents.</li></ol><p class="mut" style="margin-bottom:0">Astuce : garde toujours le dernier fichier envoyé sur le PC, c\'est ta base pour la semaine suivante.</p>'],
    ['Conseils','<ul><li>Fais une <strong>sauvegarde</strong> de temps en temps (Plus → Export) : c\'est ta seule copie si le téléphone casse.</li><li>Android → Applis → Chrome → Batterie : <strong>Non restreinte</strong> ; Position : <strong>exacte</strong>.</li><li>Mises à jour : rouvre l\'appli avec internet, ferme-la, rouvre-la.</li></ul>']];
   v.innerHTML=`<button class="s" id="back">← Plus</button><h2>Tuto</h2>${S_.map(([t,h],i)=>`<details class="card"${i<3?' open':''}><summary style="font-weight:700;font-size:17px;cursor:pointer">${t}</summary><div style="margin-top:8px">${h}</div></details>`).join('')}
   <div class="row"><button class="p" id="tprof">Créer / modifier mon profil</button><button id="tok">J'ai compris</button></div>`;
@@ -1753,6 +1758,7 @@ function FAQ(){
   {q:'Le GPS ne marche pas',k:'gps position localisation marche pas signal precis',r:'Paramètres Android → Applis → <strong>Chrome</strong> → Autorisations → Position : <strong>Autoriser</strong> + <strong>position exacte</strong>. Et Batterie : <strong>Non restreinte</strong>, sinon l\'enregistrement s\'arrête écran éteint.'},
   {q:'Donner le planning et les numéros à un collègue',k:'donner partager collegue nouveau qr code scanner envoyer equipe contacts numeros planning transmettre',go:'donner',r:'Plus → <strong>🤝 Donner l\'équipe à un collègue</strong>. Face à face : <strong>Afficher les codes QR</strong>, ton collègue fait Plus → <strong>Recevoir d\'un collègue</strong> et vise ton écran. À distance : <strong>Envoyer le fichier</strong> (WhatsApp), il fait appui long → Partager → RICKY.'},
   {q:'Recevoir l\'équipe d\'un collègue (QR code)',k:'recevoir scanner qr code camera collegue',go:'qrrecv',r:'Plus → <strong>📷 Recevoir d\'un collègue</strong>, autorise la caméra et vise les codes qui défilent sur son écran jusqu\'à 100 %.'},
+  {q:'Comment préparer le fichier d\'équipe (chef) ?',k:'chef pack fichier equipe preparer remplir pre remplir espace chef envoyer version editeur',go:'tuto',r:'Espace chef sur un PC → <strong>Ouvrir un fichier</strong> avec le dernier fichier envoyé (tout est pré-rempli), change ce qui a bougé, puis <strong>6. Envoyer</strong>. Détail pas à pas dans le <strong>Tuto</strong>.'},
   {q:'Où trouver le règlement, ma dotation de vêtements, les titres restaurant ?',k:'document documents reglement interieur services dotation vetements epi tenue titre restaurant ticket fiche de poste convention pdf droit retrait conges',go:'docs',r:'Dans <strong>Plus → 📚 Documents</strong>. Ils arrivent avec le fichier d\'équipe envoyé par ton chef et restent lisibles sans réseau. <strong>Ouvrir</strong> pour lire, <strong>Partager</strong> pour l\'envoyer.'},
   {q:'C\'est quoi le fichier d\'équipe (pack) ?',k:'pack fichier equipe chef cartes regles modeles prive',r:'Un fichier privé envoyé par ton chef (WhatsApp) : planning, numéros, cartes des tournées, règles d\'astreinte, mémos. Appui long → Partager → RICKY. Il reste dans ton téléphone, jamais sur internet.'},
   {q:'Je suis chef : préparer le fichier de l\'équipe',k:'chef equipe editeur preparer envoyer fichier agents planning',r:'Plus → <strong>Espace chef d\'équipe</strong> : tu remplis les agents, les numéros et le planning (en touchant les cases), puis tu envoies le fichier à l\'équipe.',act:['Ouvrir l\'espace chef',()=>{location.href='editeur.html'}]},
@@ -1814,6 +1820,9 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
 }
 window.go=go;
+try{history.replaceState({v:cur,a:null},'')}catch(e){}
+window.addEventListener('popstate',e=>{const d=$('#dlg');if(d&&d.open){d.close();try{history.pushState({v:cur,a:arg},'')}catch(x){}return}
+  const st=e.state||{v:'planning'};window.__pop=1;try{go(st.v||'planning',st.a,1)}finally{window.__pop=0}});
 })();
 </script>
 </body>
