@@ -64,7 +64,7 @@ textarea{min-height:90px}
 <script>
 (function(){
 const KEY='jdb_v1';
-const APPV=36; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
+const APPV=37; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -110,9 +110,21 @@ function vDocs(){
   v.querySelectorAll('[data-dcd]').forEach(b=>b.onclick=()=>docOuvrir(b.dataset.dcd,'enregistrer'));
   v.querySelectorAll('[data-dcs]').forEach(b=>b.onclick=()=>docOuvrir(b.dataset.dcs,'partager'));
 }
+/* ---------- santé des données : sauvegarde + fraîcheur du fichier d'équipe ---------- */
+function joursDepuis(t){return t?Math.floor((Date.now()-t)/864e5):null}
+async function sauvegarder(){const nom='sauvegarde_RICKY_'+stamp()+'.json',txt=JSON.stringify(S);
+  try{const f=new File([txt],nom,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Sauvegarde RICKY'});S.lastBk=Date.now();save();toast('💾 Sauvegarde partagée : garde-la dans « Messages enregistrés » ou dans Fichiers','#1f9d55');render();return}}catch(e){if(e.name==='AbortError')return}
+  download(nom,txt,'application/json');S.lastBk=Date.now();save();toast('💾 Sauvegarde enregistrée dans Téléchargements','#1f9d55');render()}
+function santeHtml(){const L=[];
+  const nb=(S.astreintes||[]).length+(S.passages||[]).length+(S.notes||[]).length;
+  const j=joursDepuis(S.lastBk);
+  if(nb&&(j===null||j>=14))L.push(`<div class="card" style="border:2px solid ${j===null||j>=30?'var(--bad)':'#e0a100'}"><div style="font-weight:700">💾 ${j===null?'Aucune sauvegarde pour l\'instant':'Dernière sauvegarde il y a '+j+' jours'}</div><div class="mut" style="margin:4px 0 8px">Tes trajets et tes sorties ne sont que dans ce téléphone. Un téléphone perdu, ou les données de Chrome effacées, et tout disparaît.</div><button class="ok" id="hsave" style="width:100%">Sauvegarder maintenant</button></div>`);
+  if(P){const dj=P.maj?Math.floor((new Date(today()+'T12:00')-new Date(P.maj+'T12:00'))/864e5):null,col=dj===null?'var(--mut)':dj>=14?'var(--bad)':dj>=7?'#c77700':'var(--mut)';
+    L.push(`<div class="mut" style="font-size:13px;margin:-4px 0 10px;color:${col}">📦 Fichier d'équipe ${esc(verTxt(P)||'')}${dj!==null&&dj>=7?' · <strong>vieux de '+dj+' jours : demande la mise à jour à ton chef</strong>':''} · ne remplace pas le planning officiel</div>`)}
+  return L.join('')}
 function packSave(){try{if(P)localStorage.setItem('jdb_pack',JSON.stringify(P));else localStorage.removeItem('jdb_pack');return true}catch(e){alert('Le pack est trop gros pour la mémoire de ce téléphone.');return false}}
 function pk(k,d){return P&&P[k]!=null?P[k]:d}
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+let PERSIST=null;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().then(r=>{PERSIST=r}).catch(()=>{})}catch(e){}
 
 /* ---------- utilitaires ---------- */
 const p2=n=>String(n).padStart(2,'0');
@@ -200,7 +212,7 @@ function bindMap(m,root){root.querySelectorAll('[data-z]').forEach(b=>b.onclick=
 
 /* ---------- navigation ---------- */
 let cur='circuits',arg=null;
-function go(v,a){arretMedia();if(v!=='carnet')carLock();cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus',donner:'plus',qrenvoi:'plus',qrrecv:'plus',options:'plus',atelier:'plus',docs:'plus',stats:'planning',bilan:'planning',carnet:'brouillon'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();scrollTo(0,0)}
+function go(v,a){arretMedia();if(v!=='carnet')carLock();cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus',donner:'plus',qrenvoi:'plus',qrrecv:'plus',options:'plus',atelier:'plus',docs:'plus',stats:'planning',bilan:'planning',carnet:'brouillon'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();try{flocons()}catch(e){}scrollTo(0,0)}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
 function render(){const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos,donner:vDonner,qrenvoi:vQrEnvoi,qrrecv:vQrRecv,options:vOptions,docs:vDocs,atelier:vAtelier,stats:vStats,bilan:vBilan,carnet:vCarnet}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
 
@@ -299,6 +311,7 @@ function showRec(){
   <div class="grid2" style="margin:10px 0"><div><div class="mut">Durée</div><div class="big" id="rd">0 h 00</div></div><div><div class="mut">Distance</div><div class="big" id="rk">0,0 km</div></div></div>
   <div id="nx"></div>
   ${mapBlock('rmap')}
+  <div class="mut" style="font-size:13px;margin-top:6px">📱 Laisse l'écran allumé : téléphone verrouillé = GPS en pause (surtout sur iPhone). Branche-le dans le camion.</div>
   <button class="p" id="rn" style="width:100%;min-height:64px;font-size:20px;margin-top:10px">+ Indication ici</button>
   <div class="row" style="margin-top:8px"><button id="rf">Suivre ma position : oui</button><button id="rh">Réduire</button>${c.carte?'<button id="rcarte">🗺️ Carte</button>':''}${consignesDe(c).length?'<button id="rnotes">📝 Notes</button>':''}</div>
   <button class="bad" id="rs" style="width:100%;margin-top:8px">■ Terminer le passage</button>
@@ -583,12 +596,18 @@ function vPlanning(){
   const group=list=>{const by={};list.forEach(p=>(by[p.date]=by[p.date]||[]).push(p));return Object.entries(by)};
   const ent=p=>`<div class="li"><div class="row"><div style="flex:1"><strong style="font-size:17px">${esc(p.type)}</strong>${p.date2&&p.date2!==p.date?' <span class="mut">jusqu\'au '+fD(p.date2+'T12:00')+'</span>':''} ${p.hd||p.hf?'<span class="mut">'+esc(p.hd||'')+'–'+esc(p.hf||'')+'</span>':''}
     ${astInfo(p.date,p.type,p.code).map(i=>`<div style="color:var(--acc);font-weight:600;font-size:14px">${esc(i)}</div>`).join('')}${infosUtiles(p).map(i=>`<div class="mut" style="color:var(--ink);opacity:.85">${infoHtml(i)}</div>`).join('')}${/renfort/i.test(p.type||'')?renfortHtml(p.date):''}${p.note?'<div class="mut">'+esc(p.note)+'</div>':''}</div><button class="s" data-pe="${p.id}">Modifier</button></div></div>`;
-  const day=([d,l])=>{const dt=new Date(d+'T12:00');return `<div class="card"><div style="font-size:17px;font-weight:700">${JRS[dt.getDay()]} ${fD(dt)}${ferie(d)?' · <span style="color:var(--acc)">'+esc(ferie(d))+'</span>':''}</div>${l.map(ent).join('')}${rosterHtml(d)}</div>`};
+  const day=([d,l])=>{const dt=new Date(d+'T12:00');return `<div class="card"><div style="font-size:17px;font-weight:700">${JRS[dt.getDay()]} ${fD(dt)}${ferie(d)?' · <span style="color:var(--acc)">'+esc(ferie(d))+'</span>':''}</div>${l.length?'':`<div class="mut" style="margin-top:4px">${d>hebAu&&dt.getDay()%6?'Tâches pas encore connues : le planning de la semaine arrive le vendredi':'Rien de particulier dans le planning'+(S.crd?' (case vide)':'')}</div>`}${l.map(ent).join('')}${l.length&&d>hebAu&&dt.getDay()%6&&!l.some(p=>p.src&&p.src!=='crd')?'<div class="mut" style="font-size:13px">Tâches du jour : planning de la semaine pas encore reçu (vendredi)</div>':''}${rosterHtml(d)}</div>`};
   const act=S.astreintes.find(a=>!a.fin);
   const h=now.getHours(),salut=h<5||h>=18?'Bonsoir':'Bonjour';
-  const prochains=group(fut).slice(0,10),reste=group(fut).slice(10);
+  /* À venir : chaque jour des 10 prochains jours, même sans rien dans le planning (sinon on « saute » des jours) */
+  const gF=group(fut),parJ=Object.fromEntries(gF),lim=addDays(td,10);
+  const prochains=[];for(let d=addDays(td,1);d<=lim;d=addDays(d,1))prochains.push([d,parJ[d]||[]]);
+  /* le planning des tâches (Excel hebdo) arrive le vendredi : au-delà du dernier jour reçu, une case vide veut dire « pas encore connu » */
+  const hebAu=Object.entries(S.jours||{}).filter(([k,o])=>o&&Object.keys(o).some(x=>x!=='mob')).map(([k])=>k).sort().pop()||'';
+  const reste=gF.filter(([d])=>d>lim);
   v.innerHTML=`<h2 style="margin-bottom:2px">${salut}${S.prof&&S.prof.prenom?' '+esc(S.prof.prenom):''} 👋</h2>
   <div class="mut" style="margin-bottom:12px">${JRS[now.getDay()]} ${fD(now)}${ferie(td)?' · '+esc(ferie(td)):''}</div>
+  ${santeHtml()}
   ${!S.moi?`<div class="card" style="border:2px solid var(--acc)"><strong>Commence par te présenter</strong><p class="mut" style="margin:6px 0 10px">Ton nom sert à retrouver tes jours dans les plannings que t'envoie ton chef.</p><button class="p" id="hprof" style="width:100%">Créer mon profil</button></div>`:''}
   <div class="card" style="border:2px solid var(--acc)"><div style="font-weight:800;font-size:19px;margin-bottom:4px">Aujourd'hui</div>
    ${auj.length?auj.map(ent).join(''):`<p class="mut" style="margin:4px 0">Rien de prévu pour toi aujourd'hui${S.planning.length?'':' — importe ton planning ci-dessous'}.</p>`}${rosterHtml(td)}
@@ -606,7 +625,7 @@ function vPlanning(){
   <input type="file" id="pfile" accept=".xlsm,.xlsx,.xls,.txt,.json,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain,application/json" hidden>
   <p class="mut" id="pimptxt" style="margin:6px 0 12px">Une question ? Touche <strong>Pilou</strong>, le petit camion en bas à droite.</p>
   <div class="row" style="margin-bottom:12px"><button id="padd">+ Ajouter à la main</button><button id="pann">Annuaire</button>${S.crd?`<button id="pcrd">📅 ${esc((S.crd.titre||'Planning d\'équipe').split('—')[0].trim())}</button>`:''}</div>
-  <div class="avenir"><h3>À venir</h3>${prochains.length?prochains.map(day).join(''):'<div class="card mut">Rien de prévu pour l\'instant.</div>'}
+  <div class="avenir"><h3>À venir</h3>${hebAu?`<div class="mut" style="font-size:13px;margin:-6px 0 8px">Planning des tâches reçu jusqu'au ${JR3[new Date(hebAu+'T12:00').getDay()]} ${fD(hebAu+'T12:00')}</div>`:''}${prochains.length?prochains.map(day).join(''):'<div class="card mut">Rien de prévu pour l\'instant.</div>'}
   ${reste.length?`<details><summary class="mut" style="padding:8px 0">Plus tard (${reste.length} jours)</summary>${reste.map(day).join('')}</details>`:''}
   <details><summary class="mut" style="padding:8px 0">Passé (${past.length})</summary>${group(past).map(day).join('')}</details></div>`;
   if($('#hprof'))$('#hprof').onclick=profilDialog;
@@ -615,7 +634,7 @@ function vPlanning(){
   if($('#hfin'))$('#hfin').onclick=()=>{if(confirm('Terminer la sortie maintenant ?')){act.fin=Date.now();save();render();if(crea('confettis'))confettis();sendDialog('Compte rendu de la sortie',crSortie(act))}};
   if($('#hdep'))$('#hdep').onclick=()=>{if(confirm('Enregistrer un départ en astreinte maintenant ?'))departAstreinte()};
   if($('#htour'))$('#htour').onclick=()=>go('circuits');
-  creaBind();$('#hmat').onclick=()=>go('matin');$('#hfeu').onclick=()=>go('feuille');if($('#hequ'))$('#hequ').onclick=()=>go('equipe');
+  if($('#hsave'))$('#hsave').onclick=sauvegarder;creaBind();$('#hmat').onclick=()=>go('matin');$('#hfeu').onclick=()=>go('feuille');if($('#hequ'))$('#hequ').onclick=()=>go('equipe');
   $('#pimp').onclick=()=>$('#pfile').click();
   $('#pfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAnyFile(f)};
   $('#padd').onclick=()=>planDialog();
@@ -792,7 +811,7 @@ function vExport(){
   ${S.circuits.map(c=>`<div class="row" style="margin-bottom:6px"><span style="flex:3">${esc(c.nom)}</span><button class="s" data-g="${c.id}" ${c.ref?'':'disabled'}>GPX référence</button></div>`).join('')}</div>
   <div class="card"><h3 style="margin-top:0">Sauvegarde complète</h3><p class="mut">Toutes les données sont uniquement sur ce téléphone. Fais une sauvegarde de temps en temps (et avant de vider le cache de Chrome) : c'est le seul moyen de ne rien perdre si le téléphone casse.</p>
   <div class="row"><button class="ok" id="bk">Sauvegarder (.json)</button><button id="rs">Restaurer…</button></div><input type="file" id="rf" accept=".json,application/json" hidden>
-  <p class="mut" id="sz"></p></div>`;
+  <p class="mut" id="sz"></p><p class="mut" style="margin:0">${S.lastBk?'Dernière sauvegarde : '+fDH(S.lastBk):'Aucune sauvegarde faite sur ce téléphone.'} ${PERSIST===true?'· Le navigateur protège les données de RICKY ✓':PERSIST===false?'· ⚠ Le navigateur peut effacer les données si le téléphone manque de place : sauvegarde souvent.':''}</p></div>`;
   $('#backx').onclick=()=>go('plus');
   const inc=()=>({pl:$('#ipl').checked,as:$('#ias').checked,ci:$('#ici').checked,pa:$('#ipa').checked,fe:$('#ife').checked,br:$('#ibr').checked});
   const rng=()=>{const f=$('#xf').value,t=$('#xt').value;return[f?new Date(f+'T00:00').getTime():0,t?new Date(t+'T23:59:59').getTime():8.64e15]};
@@ -809,7 +828,7 @@ function vExport(){
   $('#xsh').onclick=()=>{pv();share(name(),$('#xpv').value)};
   $('#xcp').onclick=async()=>{pv();try{await navigator.clipboard.writeText($('#xpv').value);$('#xcp').textContent='Copié ✓'}catch(e){$('#xpv').select();document.execCommand('copy')}};
   v.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const c=circ(b.dataset.g),p=pass(c.ref);share(c.nom.replace(/[^\wÀ-ſ -]/g,'').replace(/\s+/g,'_')+'.gpx',gpx(p,c),'application/gpx+xml')});
-  $('#bk').onclick=()=>download('sauvegarde_journal_'+stamp()+'.json',JSON.stringify(S),'application/json');
+  $('#bk').onclick=sauvegarder;
   $('#rs').onclick=()=>$('#rf').click();
   $('#rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.circuits||!d.passages)throw 0;
     if(confirm('Remplacer TOUTES les données actuelles par cette sauvegarde ?')){S=d;save();alert('Sauvegarde restaurée.');go('circuits')}}catch(err){alert('Fichier de sauvegarde invalide.')}};
@@ -1309,7 +1328,22 @@ const CREA_LABO=[['voix','🗣️ Annonces vocales','En tournée guidée, l\'app
  ['nuit','🌙 Mode nuit cabine','Après 20 h et avant 7 h : écran sombre et rouge, moins éblouissant au volant'],
  ['rebours','📆 Compte à rebours','Sur l\'accueil : dans combien de jours ta prochaine astreinte et ton prochain repos / congé'],
  ['chrono','⏱️ Gros chrono de sortie','Pendant une sortie d\'astreinte, un grand chrono qui tourne sur l\'accueil'],
- ['confettis','🎉 Confettis de fin','Une petite fête à l\'écran quand tu termines une sortie ou un passage']];
+ ['confettis','🎉 Confettis de fin','Une petite fête à l\'écran quand tu termines une sortie ou un passage'],
+ ['lampe','🔦 Lampe écran','Un bouton sur l\'accueil : l\'écran devient blanc à fond pour éclairer (touche pour éteindre)'],
+ ['position','📍 Envoyer ma position','Un bouton sur l\'accueil : ta position GPS et un lien Google Maps, prêts à envoyer par SMS ou WhatsApp'],
+ ['pause','☕ Minuteur de pause','Un bouton sur l\'accueil : 20 minutes de pause, le téléphone vibre à la fin'],
+ ['flocons','❄️ Neige sur l\'accueil','De la neige qui tombe doucement sur l\'écran d\'accueil'],
+ ['phrase','💬 Phrase du jour','Une petite phrase différente chaque jour sur l\'accueil']];
+const PHRASES=['La route est blanche, l\'équipe est là.','Un sel bien mis vaut mieux que deux glissades.','Café chaud, lame basse, prudence au max.','Personne ne voit le travail de nuit, sauf ceux qui rentrent chez eux en sécurité.','Gyro allumé, tête froide, cœur chaud.','Le verglas ne prévient pas, toi si.','Chaque passage compte.','Une pause, ça fait aussi partie du boulot.','Neige ou pas, on assure.','Mieux vaut un RAS qu\'un accident.'];
+function lampe(){const L=document.createElement('div');L.style.cssText='position:fixed;inset:0;background:#fff;z-index:90;display:flex;align-items:flex-end;justify-content:center;padding-bottom:40px;color:#999;font:600 15px system-ui';L.textContent='Touche pour éteindre';L.onclick=()=>{L.remove();try{wake&&wake.release()}catch(e){}};document.body.append(L);try{wakeOn()}catch(e){}}
+function envoyerPos(){if(!navigator.geolocation)return toast('GPS indisponible');toast('📍 Recherche de ta position…');navigator.geolocation.getCurrentPosition(async p=>{const la=p.coords.latitude.toFixed(5),lo=p.coords.longitude.toFixed(5),t='Ma position ('+fDH(Date.now())+', précision '+Math.round(p.coords.accuracy)+' m) : https://maps.google.com/?q='+la+','+lo;
+  try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(t);toast('📋 Position copiée : colle-la dans un message')}catch(e){alert(t)}},()=>toast('Position introuvable : active le GPS'),{enableHighAccuracy:true,timeout:15000})}
+let pauseT=null;
+function pauseGo(){if(pauseT){clearInterval(pauseT);pauseT=null;S.pauseFin=null;save();render();return toast('Pause arrêtée')}S.pauseFin=Date.now()+20*60000;save();pauseTick();pauseT=setInterval(pauseTick,1000);toast('☕ Pause de 20 min lancée')}
+function pauseTick(){const r=S.pauseFin?S.pauseFin-Date.now():0,b=$('#cpause');if(r<=0){clearInterval(pauseT);pauseT=null;if(S.pauseFin){S.pauseFin=null;save();try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}toast('☕ Fin de la pause','#1f9d55')}if(b)b.textContent='☕ Pause 20 min';return}if(b)b.textContent='☕ '+Math.floor(r/60000)+':'+p2(Math.floor(r/1000)%60)+' (arrêter)'}
+function flocons(){const on=crea('flocons')&&cur==='planning';let F=document.getElementById('flocons');if(!on){if(F)F.remove();return}if(F||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  F=document.createElement('div');F.id='flocons';F.setAttribute('aria-hidden','true');F.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden';
+  F.innerHTML='<style>@keyframes flk{to{transform:translateY(105vh)}}</style>'+[...Array(28)].map((_,i)=>`<i style="position:absolute;top:-10px;left:${Math.random()*100}vw;width:${3+Math.random()*4}px;height:${3+Math.random()*4}px;border-radius:50%;background:#fff;opacity:${.5+Math.random()*.4};box-shadow:0 0 2px #9bb;animation:flk ${7+Math.random()*7}s linear ${-Math.random()*14}s infinite"></i>`).join('');document.body.append(F)}
 /* Modules de l'appli que le créateur peut masquer pour tester une version plus légère (ce téléphone seulement) */
 const CREA_MOD=[['matin','☎ Bouton « Point du matin » (accueil)','#hmat'],
  ['feuille','📋 Bouton « Feuille du jour » (accueil)','#hfeu'],
@@ -1362,6 +1396,9 @@ function reposInfo(){const f=S.astreintes.filter(a=>a.fin).sort((a,b)=>b.fin-a.f
 function cafesJour(ds){return ((S.cafes||{})[ds])||0}
 function cafesSemaine(){const l=lundiDe(Date.now());let n=0;for(let i=0;i<7;i++){const d=new Date(l+i*864e5);n+=cafesJour(ymdOf(d))}return n}
 function creaHome(){let h=chronoHtml()+reboursHtml();
+  if(crea('phrase')){const n=Math.floor(Date.now()/864e5);h+=`<div class="mut" style="font-style:italic;text-align:center;margin:0 0 10px">« ${esc(PHRASES[n%PHRASES.length])} »</div>`}
+  const B=[crea('lampe')?'<button class="s" id="clampe">🔦 Lampe</button>':'',crea('position')?'<button class="s" id="cpos">📍 Ma position</button>':'',crea('pause')?`<button class="s" id="cpause">☕ Pause 20 min</button>`:''].filter(Boolean);
+  if(B.length)h+=`<div class="row" style="margin-bottom:10px">${B.join('')}</div>`;
   if(crea('stats')){const now=new Date(),m=new Date(now.getFullYear(),now.getMonth(),1).getTime(),sm=statsSorties(m,8.64e15),w=statsSorties(lundiDe(now),8.64e15),r=reposInfo();
     h+=`<div class="card" id="cstat" style="cursor:pointer${r?';border:2px solid var(--bad)':''}"><div class="row" style="justify-content:space-between"><strong>📊 Mes heures</strong><span class="mut">détails ›</span></div>
     <div class="grid2" style="margin-top:6px"><div><div class="big" style="font-size:26px">${dur(w.ms)}</div><div class="mut">d'astreinte cette semaine</div></div><div><div class="big" style="font-size:26px">${sm.n}</div><div class="mut">sortie(s) ce mois · ${sm.nuits} nuit(s)</div></div></div>
@@ -1373,7 +1410,7 @@ function estIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigato
 function iosAide(){if(!estIOS()||navigator.standalone||matchMedia('(display-mode: standalone)').matches||S.iosVu)return '';
   return `<div class="card" style="border:2px solid #2a6fdb"><div class="row" style="justify-content:space-between;align-items:center"><strong>📱 Installer sur ton iPhone</strong><button class="s" id="iosx" aria-label="Masquer" style="flex:none;width:44px">✕</button></div>
   <ol style="margin:6px 0 0;padding-left:20px"><li>Touche <strong>Partager</strong> (carré avec flèche ↑) en bas de Safari</li><li>Choisis <strong>Sur l'écran d'accueil</strong></li><li>Touche <strong>Ajouter</strong>, puis ouvre l'appli par son icône</li></ol></div>`}
-function creaBind(){if($('#cchrono')&&!chronoT){chronoTick();chronoT=setInterval(chronoTick,1000)}if($('#iosx'))$('#iosx').onclick=()=>{S.iosVu=1;save();render()};if($('#cstat'))$('#cstat').onclick=()=>go('stats');if($('#cbil'))$('#cbil').onclick=()=>go('bilan');
+function creaBind(){if($('#clampe'))$('#clampe').onclick=lampe;if($('#cpos'))$('#cpos').onclick=envoyerPos;if($('#cpause')){$('#cpause').onclick=pauseGo;if(S.pauseFin&&!pauseT){pauseTick();pauseT=setInterval(pauseTick,1000)}}flocons();if($('#cchrono')&&!chronoT){chronoTick();chronoT=setInterval(chronoTick,1000)}if($('#iosx'))$('#iosx').onclick=()=>{S.iosVu=1;save();render()};if($('#cstat'))$('#cstat').onclick=()=>go('stats');if($('#cbil'))$('#cbil').onclick=()=>go('bilan');
   if($('#cplus'))$('#cplus').onclick=()=>{S.cafes=S.cafes||{};S.cafes[today()]=cafesJour(today())+1;save();if(crea('retro'))sfx('ok');render()};
   if($('#cmoins'))$('#cmoins').onclick=()=>{S.cafes=S.cafes||{};S.cafes[today()]=Math.max(0,cafesJour(today())-1);save();render()}}
 
