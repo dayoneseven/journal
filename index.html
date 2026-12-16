@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#16191c">
-<title>Jalons</title>
+<title>RICKY</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon-32.png" sizes="32x32">
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="Jalons">
+<meta name="apple-mobile-web-app-title" content="RICKY">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef1f3,#121416);--card:light-dark(#fff,#1d2125);--ink:light-dark(#111518,#eef1f3);--mut:light-dark(#5b646c,#9aa4ad);--line:light-dark(#d6dce1,#2e343a);--acc:#ff5a00;--ok:#1f9d55;--bad:#d62828}
 *{box-sizing:border-box;min-width:0}
@@ -48,7 +48,7 @@ textarea{min-height:90px}
 </style>
 </head>
 <body>
-<header><h1>Jalons</h1><span class="st" id="gpsSt">GPS : —</span></header>
+<header><h1>RICKY</h1><span class="st" id="gpsSt">GPS : —</span></header>
 <main id="view"></main>
 <div id="ov"></div>
 <dialog id="dlg"></dialog>
@@ -64,6 +64,7 @@ textarea{min-height:90px}
 <script>
 (function(){
 const KEY='jdb_v1';
+const APPV=35; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -447,7 +448,7 @@ function importCRD(o){
 let crdMois=null;
 function vCRD(){
   const v=$('#view');
-  if(!S.crd){v.innerHTML=`<button class="s" id="back">← Plus</button><h2>Planning d'équipe</h2><div class="card"><p style="margin-top:0">Aucun planning d'équipe dans ce téléphone.</p><p class="mut">Si ton équipe en a un, il s'importe à partir du fichier de planning d'équipe (.txt) reçu sur WhatsApp : appui long sur le fichier → Partager → Jalons. Il n'est jamais mis en ligne.</p></div>`;$('#back').onclick=()=>go('planning');return}
+  if(!S.crd){v.innerHTML=`<button class="s" id="back">← Plus</button><h2>Planning d'équipe</h2><div class="card"><p style="margin-top:0">Aucun planning d'équipe dans ce téléphone.</p><p class="mut">Si ton équipe en a un, il s'importe à partir du fichier de planning d'équipe (.txt) reçu sur WhatsApp : appui long sur le fichier → Partager → RICKY. Il n'est jamais mis en ligne.</p></div>`;$('#back').onclick=()=>go('planning');return}
   const J=S.crd.jours,mois=[...new Set(Object.keys(J).map(d=>d.slice(0,7)))].sort(),td=today();
   if(!crdMois||!mois.includes(crdMois))crdMois=mois.includes(td.slice(0,7))?td.slice(0,7):mois[0];
   const [y,m]=crdMois.split('-').map(Number),nb=new Date(y,m,0).getDate();const days=[...Array(nb)].map((_,i)=>crdMois+'-'+p2(i+1));
@@ -601,23 +602,25 @@ function vPlus(){
   ${it('xpat','🧭','Fiches de patrouille','Carnet de patrouille, points singuliers, températures')}
   ${it('xcrd','📅','Planning d\'équipe',S.crd?esc(S.crd.titre||''):'Importer un fichier de planning d\'équipe (.txt)')}
   ${it('xann','☎️','Annuaire','Numéros récupérés dans les plannings')}
-  ${it('xpack','🔒','Mon pack d\'équipe',P?esc((P.titre||'Pack')+(P.maj?' · '+P.maj:'')):'Fichier privé : cartes, modèles, règles de ton équipe')}
+  ${it('xpack','🔒','Mon pack d\'équipe',P?esc((P.titre||'Pack')+(verTxt(P)?' · '+verTxt(P):'')):'Fichier privé : cartes, modèles, règles de ton équipe')}
   ${it('xexp','⇩','Export & sauvegarde','Journal .TXT, tracés GPX, sauvegarde complète')}
   <a href="editeur.html" style="display:flex;gap:12px;align-items:center;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;color:var(--ink);text-decoration:none;min-height:44px"><span style="font-size:24px;width:32px;text-align:center">🧑‍✈️</span><span style="flex:1"><strong>Espace chef d'équipe</strong><br><span class="mut">Préparer et envoyer le fichier de l'équipe (agents, numéros, planning)</span></span><span>›</span></a>
   <input type="file" id="xpf" accept=".txt,.json,text/plain,application/json" hidden>
   ${it('xtuto','?','Tuto','Comment utiliser l\'appli, pas à pas')}
   ${creaOk()?it('xatel','⭐','Atelier créateur',S.createur.pause?'En pause : l\'appli est comme chez les collègues':'Tes options, le labo d\'idées à tester, les modules'):''}
   ${it('xopt','⚙','Options','Couleurs, thème, taille du texte, tout remettre à zéro')}
-  <p class="mut" style="text-align:center;margin-top:16px">Jalons · agents des routes<br>Tes données restent dans ce téléphone : pas de compte, pas de serveur.</p>`;
+  <p class="mut" style="text-align:center;margin-top:16px">RICKY · version ${APPV}${P&&P.ver?' · fichier d\'équipe v'+P.ver:''}<br>Tes données restent dans ce téléphone : pas de compte, pas de serveur.</p>`;
   $('#xprof').onclick=profilDialog;$('#xpat').onclick=()=>go('patrouilles');$('#xequ').onclick=()=>go('equipe');$('#xopt').onclick=()=>go('options');if($('#xatel'))$('#xatel').onclick=()=>go('atelier');$('#xdon').onclick=()=>go('donner');$('#xrec').onclick=()=>go('qrrecv');$('#xfeu').onclick=()=>go('feuille');if($('#xmem'))$('#xmem').onclick=()=>go('memos');$('#xcrd').onclick=()=>go('crd');$('#xann').onclick=annuaire;$('#xexp').onclick=()=>go('export');
   $('#xpack').onclick=()=>{const d=$('#dlg');d.innerHTML=`<h3 style="margin-top:0">Mon pack d'équipe</h3><p class="mut">Un pack est un fichier privé (.txt) qui ajoute à l'appli ce qui est propre à ton équipe : cartes des tournées, modèles de fiches de patrouille, règles d'astreinte, options de la fiche d'intervention. Il se partage entre collègues (WhatsApp) et ne va jamais sur internet.</p>${P?`<p><strong>Installé :</strong> ${esc(P.titre||'')} ${P.maj?'· '+esc(P.maj):''}</p>`:'<p>Aucun pack installé.</p>'}<div class="row"><button class="p" id="pki">Importer un pack</button>${P?'<button class="bad" id="pkx">Retirer</button>':''}<button id="pkf">Fermer</button></div>`;d.showModal();$('#pkf').onclick=()=>d.close();$('#pki').onclick=()=>{d.close();$('#xpf').click()};if($('#pkx'))$('#pkx').onclick=()=>{if(confirm('Retirer le pack de ce téléphone ?')){P=null;packSave();d.close();render()}}};
   $('#xpf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAnyFile(f)};$('#xtuto').onclick=()=>go('tuto');
 }
 function importPack(o){
   const d=$('#dlg');const n=(k)=>(o[k]||[]).length;
-  d.innerHTML=`<h3 style="margin-top:0">Pack reçu</h3><p><strong>${esc(o.titre||'Pack')}</strong>${o.maj?' · '+esc(o.maj):''}</p>
+  const vieux=P&&P.ver&&(!o.ver||o.ver<P.ver),pareil=P&&P.ver&&o.ver&&o.ver===P.ver;
+  d.innerHTML=`<h3 style="margin-top:0">Fichier d'équipe reçu</h3><p><strong>${esc(o.titre||'Pack')}</strong>${verTxt(o)?' · '+esc(verTxt(o)):''}</p>
+  ${P?`<div class="card" style="margin:8px 0;${vieux?'border:2px solid var(--bad)':''}"><div class="mut">Dans ton téléphone : <strong>${esc(verTxt(P)||'version inconnue')}</strong></div><div>Ce fichier : <strong>${esc(verTxt(o)||'version inconnue')}</strong></div>${vieux?'<div style="color:var(--bad);font-weight:700;margin-top:6px">⚠ Ce fichier est plus ancien que le tien. En l\'important, tu reviendrais en arrière.</div>':pareil?'<div class="mut" style="margin-top:6px">C\'est la même version que la tienne.</div>':''}</div>`:''}
   <ul class="mut">${n('cartes')?`<li>${n('cartes')} carte(s) de tournées</li>`:''}${n('tournees')?`<li>${n('tournees')} tournée(s) à ajouter</li>`:''}${n('modeles')?`<li>${n('modeles')} modèle(s) de fiche de patrouille</li>`:''}${o.regles?'<li>règles d\'astreinte de l\'équipe</li>':''}${o.fi?'<li>options de la fiche d\'intervention</li>':''}${o.planning?`<li>planning d'équipe : ${esc(o.planning.titre||'')} (${(o.planning.personnes||[]).length} agents)</li>`:''}${(o.annuaire||[]).length?`<li>${o.annuaire.length} numéros pour l'annuaire</li>`:''}${n('memos')?`<li>${n('memos')} mémo(s) de l'équipe</li>`:''}${o.appel?'<li>consignes du point du matin</li>':''}${o.pc?'<li>numéro du poste de contrôle</li>':''}${o.leger?'<li>sans les cartes des tournées'+(P&&(P.cartes||[]).length?' (tu gardes les tiennes)':' (demande le fichier complet pour les avoir)')+'</li>':''}${o.feuille?'<li>listes de la feuille de travail</li>':''}</ul>
-  ${P?`<p class="mut">Il remplace le pack actuel (${esc(P.titre||'')}${P.maj?' · '+esc(P.maj):''}).</p>`:''}
+  <p class="mut">Tes trajets, sorties, brouillons et réglages ne sont pas touchés.</p>
   <p class="mut">Il reste uniquement dans ce téléphone.</p>
   <div class="row"><button id="pkc">Annuler</button><button class="p" id="pko">Importer</button></div>`;
   $('#pkc').onclick=()=>d.close();
@@ -626,9 +629,10 @@ function importPack(o){
     if(annuaire&&annuaire.length){S.contacts=S.contacts||{};annuaire.forEach(c=>{if(c&&c.nom&&c.tel)S.contacts[nrm(c.nom)]={nom:c.nom,tel:c.tel,src:'pack'}})}
     if((pack.tournees||[]).length)presetPack();save();
     const manquantes=(o.tournees||[]).filter(t=>!S.circuits.some(c=>c.nom===t.nom)).length;
-    render();toast('✔ Pack importé'+(planning?' · planning ajouté':'')+((pack.tournees||[]).length?' · tournées ajoutées':''),'#1f9d55')};
+    render();toast('✔ Fichier d\'équipe importé'+(o.ver?' (version '+o.ver+')':'')+(planning?' · planning ajouté':'')+((pack.tournees||[]).length?' · tournées ajoutées':''),'#1f9d55')};
   d.showModal();
 }
+function verTxt(o){if(!o)return '';const v=o.ver?'version '+o.ver:'';const d=o.majH||(o.maj?fD(o.maj+'T12:00'):'');return [v,d?'du '+d:''].filter(Boolean).join(' ')}
 function presetPack(){
   pk('tournees',[]).forEach(t=>{if(!S.circuits.some(c=>c.nom===t.nom))S.circuits.push({id:uid(),nom:t.nom,coul:t.coul||'#e0a100',ref:null,carte:t.carte||''})});save();
 }
@@ -729,7 +733,7 @@ async function share(name,text,type){
 }
 function gpx(p,c){
   const x=s=>esc(s);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Jalons" xmlns="http://www.topografix.com/GPX/1/1">\n`+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="RICKY" xmlns="http://www.topografix.com/GPX/1/1">\n`+
   p.notes.map((n,i)=>`<wpt lat="${n.lat}" lon="${n.lon}"><time>${new Date(n.t).toISOString()}</time><name>${i+1}. ${x(n.txt)}</name></wpt>`).join('\n')+
   `\n<trk><name>${x(c.nom)} ${fDH(p.debut)}</name><trkseg>\n`+p.points.map(q=>`<trkpt lat="${q[0]}" lon="${q[1]}"><time>${new Date(q[2]).toISOString()}</time></trkpt>`).join('\n')+`\n</trkseg></trk></gpx>`;
 }
@@ -882,7 +886,7 @@ function shareCircuit(c){
   share('Circuit_'+c.nom.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'_')+'.txt',JSON.stringify(o),'text/plain');
 }
 function importCircuit(o){
-  if(!o||o.type!=='jdb-circuit'||!Array.isArray(o.points))return alert('Ce fichier n\'est pas une tournée Jalons.');
+  if(!o||o.type!=='jdb-circuit'||!Array.isArray(o.points))return alert('Ce fichier n\'est pas une tournée RICKY.');
   const d=$('#dlg');
   d.innerHTML=`<h3 style="margin-top:0">Circuit reçu</h3>
   <div style="display:flex;gap:12px;align-items:center">${avatarSVG(o.de&&o.de.av,56)}<div><strong style="font-size:18px">${esc(o.nom)}</strong><div class="mut">${o.de&&o.de.nom?'partagé par '+esc(o.de.nom)+' · ':''}${km(len(o.points))} · ${o.notes.length} indication(s)</div></div></div>
@@ -1065,7 +1069,7 @@ function vEquipe(){
   const crdT=[];if(S.crd){const T=(S.crd.titre||'Planning d\'équipe').split('—')[0].trim();Object.entries(S.crd.jours).forEach(([ds,row])=>S.crd.personnes.forEach(p=>{const c=row[p.nom];if(c)crdT.push({date:ds,code:c,qui:p.complet,type:T+' — '+crdLabel(c),infos:[T,p.centre||'']})}))}
   const ALL=S.equipe.filter(t=>!HORAIRE.test(t.type||'')).concat(crdT);
   const dates=[...new Set(ALL.map(t=>t.date))].sort();
-  if(!dates.length){v.innerHTML=`<h2>Équipe</h2><div class="card"><p style="margin-top:0">Ici tu verras qui fait quoi chaque jour : astreinte, RI, agents mobilisables avec leur véhicule et la patrouille, activités du planning hebdo.</p><p class="mut">Importe un planning Excel (onglet Planning, ou « Partager → Jalons » depuis WhatsApp / mail) pour remplir cet onglet.</p><button class="p" id="gopl" style="width:100%">Aller au Planning</button></div>`;$('#gopl').onclick=()=>go('planning');return}
+  if(!dates.length){v.innerHTML=`<h2>Équipe</h2><div class="card"><p style="margin-top:0">Ici tu verras qui fait quoi chaque jour : astreinte, RI, agents mobilisables avec leur véhicule et la patrouille, activités du planning hebdo.</p><p class="mut">Importe un planning Excel (onglet Planning, ou « Partager → RICKY » depuis WhatsApp / mail) pour remplir cet onglet.</p><button class="p" id="gopl" style="width:100%">Aller au Planning</button></div>`;$('#gopl').onclick=()=>go('planning');return}
   if(!eqDate||!dates.includes(eqDate))eqDate=dates.includes(td)?td:(dates.find(d=>d>=td)||dates[dates.length-1]);
   const me=nrm(S.moi||'@@'),isMe=q=>!!S.moi&&nrm(q).split(/[ -]/).includes(me.split(' ')[0]);
   const J=S.jours[eqDate]||{},roles=[...new Set([...(J.mob||[]),...(J.hebdo||[])])];
@@ -1092,7 +1096,7 @@ function vTuto(){
   const S_=[
    ['À quoi sert l\'appli ?','Un carnet de bord pour les agents des routes, dans le téléphone et <strong>même sans réseau</strong> : ton <strong>planning</strong> (avec qui est d\'astreinte), tes <strong>sorties d\'astreinte</strong> et leurs fiches, tes <strong>tournées</strong> GPS avec repères, les fiches de patrouille, et un export complet le jour où tu en as besoin.'],
    ['1. Te présenter (une seule fois)','<p style="margin-top:0"><strong>Pourquoi ?</strong> Ton nom permet de retrouver <em>tes</em> jours dans les plannings du chef, il signe tes comptes rendus et fiches, et le numéro de ton chef permet d\'envoyer un compte rendu en un appui.</p><ol><li>Touche le <strong>rond en haut à droite</strong> (ou Plus → Mon profil).</li><li>Fais ton avatar (🎲 pour le hasard).</li><li><strong>Nom (plannings)</strong> : ton nom de famille <strong>écrit comme dans les tableaux</strong>, ex. <em>DUPONT</em>.</li><li>Prénom, centre, ton WhatsApp, le nom et le WhatsApp de ton chef → <strong>Enregistrer</strong>.</li></ol><p class="mut">Pas de compte, pas de mot de passe : tout reste dans ton téléphone.</p>'],
-   ['2. Planning (l\'accueil)','<ul><li>En haut : <strong>Aujourd\'hui</strong> (ta mission, qui est d\'astreinte, le RI, leurs numéros).</li><li><strong>📥 Importer un planning</strong> : le fichier Excel du chef. Encore plus simple : dans WhatsApp/mail, appui long sur le fichier → <strong>Partager → Jalons</strong>.</li><li>Les jours fériés sont reconnus tout seuls. Si ton équipe a un <strong>pack</strong> (fichier privé partagé entre collègues), ses règles d\'astreinte, modèles de fiches et cartes de tournées s\'ajoutent à l\'appli.</li><li><strong>+ Ajouter à la main</strong> pour tout le reste (congé, formation, réunion…).</li></ul>'],
+   ['2. Planning (l\'accueil)','<ul><li>En haut : <strong>Aujourd\'hui</strong> (ta mission, qui est d\'astreinte, le RI, leurs numéros).</li><li><strong>📥 Importer un planning</strong> : le fichier Excel du chef. Encore plus simple : dans WhatsApp/mail, appui long sur le fichier → <strong>Partager → RICKY</strong>.</li><li>Les jours fériés sont reconnus tout seuls. Si ton équipe a un <strong>pack</strong> (fichier privé partagé entre collègues), ses règles d\'astreinte, modèles de fiches et cartes de tournées s\'ajoutent à l\'appli.</li><li><strong>+ Ajouter à la main</strong> pour tout le reste (congé, formation, réunion…).</li></ul>'],
    ['3. Point du matin et feuille du jour','<ul><li><strong>☎ Point du matin</strong> (accueil) : tu coches l\'état des routes, tu appelles en un appui, puis tu préviens le RI par texto (RAS, salage…).</li><li><strong>📋 Feuille du jour</strong> : position, tâches, lieux/RD, véhicules. Prête à envoyer au chef.</li><li><strong>Équipe</strong> : qui fait quoi chaque jour (bouton « Toute l\'équipe » sur l\'accueil).</li></ul>'],
    ['Brouillon','Onglet <strong>✎ Brouillon</strong> : tes petites notes datées (un PR à signaler, un rappel…). Épingle, coche quand c\'est fait, ajoute ta position.'],
    ['Pilou 🚚','Le petit camion en bas à droite répond à tes questions : « comment enregistrer mon planning », « l\'écran reste blanc »… Les consignes de ton équipe y sont aussi.'],
@@ -1139,7 +1143,7 @@ function surprise(){
   <div style="position:relative;background:#16191c;color:#fff;border:2px solid #ff5a00;border-radius:22px;padding:26px 24px;max-width:320px;text-align:center;box-shadow:0 10px 40px #000a;${calme?'':'animation:pop .5s ease-out'}">
    <div style="display:flex;justify-content:center;margin-bottom:10px">${avatarSVG({fond:1,peau:1,coif:7,chev:1,barbe:1,lun:0,gilet:0},110)}</div>
    <div style="font-size:13px;letter-spacing:.5px;color:#ff9a5c;font-weight:700">TU AS TROUVÉ LE SECRET</div>
-   <div style="font-size:22px;font-weight:800;margin:6px 0">Jalons</div>
+   <div style="font-size:22px;font-weight:800;margin:6px 0">RICKY</div>
    <div style="opacity:.8">imaginé et fabriqué par</div>
    <div style="font-family:'Segoe Script','Brush Script MT',cursive;font-size:38px;color:#ff5a00;margin:4px 0 10px">${s}</div>
    <div style="opacity:.85;font-size:15px">pour tous les agents des routes.<br>Bonne route, et prudence sur le verglas ❄️</div>
@@ -1165,7 +1169,7 @@ function arretMedia(){if(qrT){clearInterval(qrT);qrT=null}if(camStop){try{camSto
 function packPartage(avecCartes){
   const base=P?{...P}:{};if(!avecCartes)delete base.cartes;
   const ann=Object.values(S.contacts||{}).filter(c=>c&&c.nom&&c.tel).map(c=>({nom:c.nom,tel:c.tel}));
-  const o={...base,type:'jdb-pack',v:1,titre:(P&&P.titre)||(S.crd&&S.crd.titre)||'Équipe',maj:(P&&P.maj)||today(),annuaire:ann};
+  const o={...base,type:'jdb-pack',v:1,titre:(P&&P.titre)||(S.crd&&S.crd.titre)||'Équipe',maj:(P&&P.maj)||today(),ver:P&&P.ver,majH:P&&P.majH,annuaire:ann};
   if(S.crd)o.planning=S.crd;else delete o.planning;
   if(!avecCartes&&P&&(P.cartes||[]).length)o.leger=1;
   if(crea('badge')&&moiNom())o.createur=moiNom();
@@ -1195,7 +1199,7 @@ function vDonner(){
   <ul class="mut" style="color:var(--ink);margin:6px 0">${resumePack(complet).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
   <h3>Par code QR — face à face</h3><p class="mut" style="margin-top:0">Il ouvre l'appli → <strong>Plus → Recevoir d'un collègue</strong> et vise ton écran.${leger.leger?' Les cartes des tournées sont trop lourdes pour les codes QR : envoie-les par fichier.':''}</p>
   <button class="p" id="dqr" style="width:100%">Afficher les codes QR</button>
-  <h3>Par fichier — WhatsApp, mail, Bluetooth</h3><p class="mut" style="margin-top:0">Fichier complet${(complet.cartes||[]).length?', cartes comprises':''} (${Math.round(JSON.stringify(complet).length/1024)} Ko). Il fait : appui long sur le fichier → Partager → Jalons.</p>
+  <h3>Par fichier — WhatsApp, mail, Bluetooth</h3><p class="mut" style="margin-top:0">Fichier complet${(complet.cartes||[]).length?', cartes comprises':''} (${Math.round(JSON.stringify(complet).length/1024)} Ko). Il fait : appui long sur le fichier → Partager → RICKY.</p>
   <button id="dfi" style="width:100%">Envoyer le fichier</button>
   <p class="mut" style="margin-top:10px">🔒 Il y a les numéros et les plannings de tes collègues : donne-le seulement aux agents de ton équipe.</p></div>`}`;
   $('#dback').onclick=()=>go('plus');
@@ -1227,7 +1231,7 @@ async function vQrRecv(){
   <div style="position:relative;width:min(92vw,440px);margin:auto;aspect-ratio:1;background:#000;border-radius:14px;overflow:hidden"><video id="rvid" playsinline muted style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:12%;border:3px solid #ffffffaa;border-radius:12px;pointer-events:none"></div></div>
   <div style="margin:10px 0 4px;height:14px;border-radius:7px;background:var(--line);overflow:hidden"><div id="rbar" style="height:100%;width:0;background:var(--ok);transition:width .2s"></div></div>
   <div id="rst" style="text-align:center;font-weight:700">Démarrage de la caméra…</div>
-  <p class="mut" style="text-align:center">Pas de caméra ? Demande-lui plutôt le fichier : appui long → Partager → Jalons.</p>`;
+  <p class="mut" style="text-align:center">Pas de caméra ? Demande-lui plutôt le fichier : appui long → Partager → RICKY.</p>`;
   $('#rback').onclick=()=>go('plus');
   const st=t=>{if($('#rst'))$('#rst').textContent=t};
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:1280}},audio:false})}catch(e){st('Caméra refusée ou indisponible. Autorise la caméra pour Chrome, ou utilise le fichier.');return}
@@ -1365,7 +1369,7 @@ function vBilan(){
   <div style="border-radius:18px;padding:20px;background:linear-gradient(160deg,#16191c,#2b1a0a 70%,#5a3500);color:#fff;margin:8px 0 12px">
   <div style="display:flex;gap:12px;align-items:center">${avatarSVG({...S.prof.av,__crea:crea('badge')},64)}<div><div style="color:#ffb000;font-weight:800;letter-spacing:.5px;font-size:13px">MON BILAN</div><div style="font-size:26px;font-weight:800">${esc(B.titre)}</div><div style="opacity:.8">${esc(moiNom()||'')}</div></div></div>
   ${B.L.map(([k,x])=>`<div style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid #ffffff22;padding:8px 0"><span style="opacity:.85">${esc(k)}</span><strong style="color:#ffb000;text-align:right">${esc(x)}</strong></div>`).join('')}
-  <div style="opacity:.6;font-size:13px;margin-top:8px">Jalons · bonne route ❄️</div></div>
+  <div style="opacity:.6;font-size:13px;margin-top:8px">RICKY · bonne route ❄️</div></div>
   <button class="p" id="bimg" style="width:100%">Partager en image</button>`;
   $('#bback').onclick=()=>history.length&&go(crea('stats')?'stats':'planning');
   $('#bimg').onclick=async()=>{const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const c=cv.getContext('2d');
@@ -1373,7 +1377,7 @@ function vBilan(){
     try{const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(avatarSVG({...S.prof.av,__crea:crea('badge')},200).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));await im.decode();c.drawImage(im,70,70,200,200)}catch(e){}
     c.fillStyle='#ffb000';c.font='800 34px system-ui,sans-serif';c.fillText('MON BILAN',300,130);c.fillStyle='#fff';c.font='800 64px system-ui,sans-serif';c.fillText(B.titre,300,205);c.font='36px system-ui,sans-serif';c.globalAlpha=.8;c.fillText(moiNom()||'',300,255);c.globalAlpha=1;
     let y=360;B.L.forEach(([k,x])=>{c.strokeStyle='#ffffff30';c.beginPath();c.moveTo(70,y-46);c.lineTo(1010,y-46);c.stroke();c.fillStyle='#ffffffd9';c.font='36px system-ui,sans-serif';c.textAlign='left';c.fillText(k,70,y);c.fillStyle='#ffb000';c.font='700 38px system-ui,sans-serif';c.textAlign='right';c.fillText(String(x),1010,y);c.textAlign='left';y+=84});
-    c.fillStyle='#ffffff99';c.font='30px system-ui,sans-serif';c.fillText('Jalons · bonne route ❄️',70,1300);
+    c.fillStyle='#ffffff99';c.font='30px system-ui,sans-serif';c.fillText('RICKY · bonne route ❄️',70,1300);
     cv.toBlob(async bl=>{const f=new File([bl],'bilan_hiver.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:B.titre});return}}catch(e){if(e.name==='AbortError')return}
       const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='bilan_hiver.png';document.body.append(a);a.click();a.remove()},'image/png')};
 }
@@ -1649,7 +1653,7 @@ function PILOU(s){if(crea('retro'))return pilouPixel(Math.round(s*1.05));return 
 function FAQ(){
   const RG=pk('regles',{}),per=periodes(),A={...APPEL_DEF,...pk('appel',{})};
   const L=[
-  {q:'Comment enregistrer mon planning ?',k:'importer planning excel fichier chef enregistrer mettre ajouter recu xlsm',go:'planning',r:'Le plus simple : dans <strong>WhatsApp</strong> ou ton <strong>mail</strong>, fais un <strong>appui long sur le fichier</strong> envoyé par ton chef → <strong>Partager</strong> → <strong>Jalons</strong>.<br>Sinon : accueil → <strong>📥 Importer un planning</strong> et choisis le fichier (Excel ou fichier d\'équipe .txt).'},
+  {q:'Comment enregistrer mon planning ?',k:'importer planning excel fichier chef enregistrer mettre ajouter recu xlsm',go:'planning',r:'Le plus simple : dans <strong>WhatsApp</strong> ou ton <strong>mail</strong>, fais un <strong>appui long sur le fichier</strong> envoyé par ton chef → <strong>Partager</strong> → <strong>RICKY</strong>.<br>Sinon : accueil → <strong>📥 Importer un planning</strong> et choisis le fichier (Excel ou fichier d\'équipe .txt).'},
   {q:'Mes jours n\'apparaissent pas dans le planning',k:'apparait pas vide rien jours manque trouve nom planning affiche',r:'L\'appli cherche <strong>ton nom de famille</strong> dans le planning. Vérifie dans ton profil (rond en haut à droite) que le <strong>Nom (plannings)</strong> est écrit exactement comme sur le planning du chef, puis réimporte le fichier.',act:['Ouvrir mon profil',()=>profilDialog()]},
   {q:'Comment mettre à jour mon planning ?',k:'mise jour nouveau planning remplacer ancien semaine changement modifier',r:'Importe simplement le nouveau fichier : il <strong>remplace</strong> l\'ancien pour les mêmes jours. Tes sorties, tournées et notes ne sont pas touchées.'},
   {q:'Comment noter un départ en astreinte ?',k:'depart astreinte sortie appel nuit commencer debut',r:'Accueil → <strong>● Départ astreinte</strong>. L\'heure et ta position sont notées tout de suite.<br>Astuce : appui long sur l\'icône de l\'appli → <strong>Départ astreinte</strong>, sans même ouvrir l\'appli.'},
@@ -1658,7 +1662,7 @@ function FAQ(){
   {q:'Comment terminer la sortie et envoyer le compte rendu ?',k:'fin terminer sortie compte rendu envoyer chef whatsapp',r:'Touche <strong>■ Fin de sortie</strong> : un compte rendu est prêt. Tu peux le corriger puis l\'envoyer à ton chef sur WhatsApp en un appui.'},
   {q:'Comment enregistrer une tournée de salage ?',k:'tournee circuit salage enregistrer trajet gps parcours patrouille demarrer',go:'circuits',r:'Onglet <strong>Tournées</strong> → choisis ou crée la tournée → <strong>● Démarrer</strong>. Le trajet s\'enregistre. Le 1<sup>er</sup> passage devient la référence. Garde l\'écran allumé.'},
   {q:'Comment ajouter une indication sur le trajet ?',k:'indication repere tourne droite gauche pont note trajet annonce',r:'Pendant l\'enregistrement d\'une tournée : <strong>+ Indication ici</strong> (ex. « tourne à droite au pont »). Aux passages suivants, l\'appli te l\'annonce et vibre en approchant.'},
-  {q:'Comment partager une tournée à un collègue ?',k:'partager tournee collegue envoyer circuit',r:'Ouvre la tournée → <strong>Partager</strong>. Ton collègue reçoit un fichier : appui long → Partager → Jalons, et il a le parcours avec tes indications.'},
+  {q:'Comment partager une tournée à un collègue ?',k:'partager tournee collegue envoyer circuit',r:'Ouvre la tournée → <strong>Partager</strong>. Ton collègue reçoit un fichier : appui long → Partager → RICKY, et il a le parcours avec tes indications.'},
   {q:'Comment faire la fiche de patrouille ?',k:'fiche patrouille carnet points singuliers temperature verification',go:'patrouilles',r:'Plus → <strong>Fiches de patrouille</strong> → nouvelle fiche. Les points de ton secteur sont déjà listés si ton équipe a un fichier d\'équipe.'},
   {q:A.titre+' : appeler et prévenir le RI',k:'point matin appel appeler operateur ri informer texto sms ras etat routes verglas neige',go:'matin',r:'Accueil → <strong>☎ '+esc(A.titre)+'</strong>. Tu coches l\'état des routes, tu appelles'+(A.tel?' le '+esc(A.tel):'')+', puis tu envoies un texto au RI (RAS, salage…) en un appui.'},
   {q:'Comment remplir ma feuille de travail ?',k:'feuille travail journee tache position vehicule rd lieux',go:'feuille',r:'Accueil → <strong>📋 Feuille du jour</strong> : ta position, puis pour chaque tâche le lieu/RD et le véhicule. Les véhicules et lieux déjà utilisés sont proposés.'},
@@ -1668,14 +1672,14 @@ function FAQ(){
   {q:'Comment exporter mon journal en TXT ?',k:'export exporter txt journal fichier sortir imprimer souci preuve',go:'export',r:'Plus → <strong>Export & sauvegarde</strong> : choisis la période et ce que tu veux (planning, sorties, notes, feuilles…) puis Télécharger ou Partager.'},
   {q:'Sauvegarder / changer de téléphone',k:'sauvegarde sauvegarder restaurer nouveau telephone perdre donnees casse',go:'export',r:'Plus → Export → <strong>Sauvegarder (.json)</strong>. Garde ce fichier (mail à toi-même, PC). Sur le nouveau téléphone : <strong>Restaurer…</strong>. ⚠ Ne vide jamais les données de Chrome sans sauvegarde : ça efface l\'appli.'},
   {q:'Installer l\'appli sur l\'écran d\'accueil',k:'installer icone ecran accueil telecharger application chrome',r:'Ouvre le lien de l\'appli dans <strong>Chrome</strong> → menu <strong>⋮</strong> → <strong>Ajouter à l\'écran d\'accueil</strong> (ou « Installer l\'application »).'},
-  {q:'Installer l\'appli sur iPhone',k:'iphone ipad ios apple safari installer ecran accueil',r:'Ouvre le lien dans <strong>Safari</strong> → bouton <strong>Partager</strong> (carré avec flèche) → <strong>Sur l\'écran d\'accueil</strong> → <strong>Ajouter</strong>. Ouvre ensuite toujours l\'appli par son icône.<br>Sur iPhone : pas de « Partager → Jalons » (importe par 📥 Importer un planning ou par codes QR), pas de raccourcis sur l\'icône ni de vibrations, et garde l\'écran allumé pendant une tournée.'},
+  {q:'Installer l\'appli sur iPhone',k:'iphone ipad ios apple safari installer ecran accueil',r:'Ouvre le lien dans <strong>Safari</strong> → bouton <strong>Partager</strong> (carré avec flèche) → <strong>Sur l\'écran d\'accueil</strong> → <strong>Ajouter</strong>. Ouvre ensuite toujours l\'appli par son icône.<br>Sur iPhone : pas de « Partager → RICKY » (importe par 📥 Importer un planning ou par codes QR), pas de raccourcis sur l\'icône ni de vibrations, et garde l\'écran allumé pendant une tournée.'},
   {q:'Importer un fichier sur iPhone',k:'iphone ios importer fichier whatsapp enregistrer fichiers',r:'Dans WhatsApp, ouvre le fichier → bouton Partager → <strong>Enregistrer dans Fichiers</strong>. Puis dans l\'appli : <strong>📥 Importer un planning</strong> → choisis le fichier. Ou demande à un collègue de te le donner par <strong>codes QR</strong> (Plus → Recevoir d\'un collègue).'},
   {q:'Comment mettre à jour l\'appli ?',k:'mise jour appli version nouvelle actualiser',r:'Ouvre l\'appli avec internet, ferme-la complètement, puis rouvre-la. La nouvelle version s\'installe toute seule.'},
   {q:'L\'écran reste blanc ou ne charge pas',k:'ecran blanc charge pas bug plante bloque marche pas erreur',r:'1. Vérifie que tu as du réseau, attends 15 secondes.<br>2. Ferme l\'appli (bouton carré → glisser) et rouvre-la.<br>3. Si un message d\'erreur apparaît, fais une capture d\'écran.<br>⚠ Ne vide pas les données de Chrome : ça effacerait ton journal.'},
   {q:'Le GPS ne marche pas',k:'gps position localisation marche pas signal precis',r:'Paramètres Android → Applis → <strong>Chrome</strong> → Autorisations → Position : <strong>Autoriser</strong> + <strong>position exacte</strong>. Et Batterie : <strong>Non restreinte</strong>, sinon l\'enregistrement s\'arrête écran éteint.'},
-  {q:'Donner le planning et les numéros à un collègue',k:'donner partager collegue nouveau qr code scanner envoyer equipe contacts numeros planning transmettre',go:'donner',r:'Plus → <strong>🤝 Donner l\'équipe à un collègue</strong>. Face à face : <strong>Afficher les codes QR</strong>, ton collègue fait Plus → <strong>Recevoir d\'un collègue</strong> et vise ton écran. À distance : <strong>Envoyer le fichier</strong> (WhatsApp), il fait appui long → Partager → Jalons.'},
+  {q:'Donner le planning et les numéros à un collègue',k:'donner partager collegue nouveau qr code scanner envoyer equipe contacts numeros planning transmettre',go:'donner',r:'Plus → <strong>🤝 Donner l\'équipe à un collègue</strong>. Face à face : <strong>Afficher les codes QR</strong>, ton collègue fait Plus → <strong>Recevoir d\'un collègue</strong> et vise ton écran. À distance : <strong>Envoyer le fichier</strong> (WhatsApp), il fait appui long → Partager → RICKY.'},
   {q:'Recevoir l\'équipe d\'un collègue (QR code)',k:'recevoir scanner qr code camera collegue',go:'qrrecv',r:'Plus → <strong>📷 Recevoir d\'un collègue</strong>, autorise la caméra et vise les codes qui défilent sur son écran jusqu\'à 100 %.'},
-  {q:'C\'est quoi le fichier d\'équipe (pack) ?',k:'pack fichier equipe chef cartes regles modeles prive',r:'Un fichier privé envoyé par ton chef (WhatsApp) : planning, numéros, cartes des tournées, règles d\'astreinte, mémos. Appui long → Partager → Jalons. Il reste dans ton téléphone, jamais sur internet.'},
+  {q:'C\'est quoi le fichier d\'équipe (pack) ?',k:'pack fichier equipe chef cartes regles modeles prive',r:'Un fichier privé envoyé par ton chef (WhatsApp) : planning, numéros, cartes des tournées, règles d\'astreinte, mémos. Appui long → Partager → RICKY. Il reste dans ton téléphone, jamais sur internet.'},
   {q:'Je suis chef : préparer le fichier de l\'équipe',k:'chef equipe editeur preparer envoyer fichier agents planning',r:'Plus → <strong>Espace chef d\'équipe</strong> : tu remplis les agents, les numéros et le planning (en touchant les cases), puis tu envoies le fichier à l\'équipe.',act:['Ouvrir l\'espace chef',()=>{location.href='editeur.html'}]},
   {q:'Mes données sont-elles sur internet ?',k:'donnees internet prive securite serveur compte confidentiel',r:'Non. Tout reste <strong>dans ton téléphone</strong> : pas de compte, pas de serveur. Rien ne part tant que tu ne l\'envoies pas toi-même.'},
   {q:'Changer mon avatar ou mon profil',k:'avatar profil nom photo bonnet changer modifier',r:'Touche le <strong>rond en haut à droite</strong>.',act:['Ouvrir mon profil',()=>profilDialog()]}];
