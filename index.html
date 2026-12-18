@@ -64,7 +64,7 @@ textarea{min-height:90px}
 <script>
 (function(){
 const KEY='jdb_v1';
-const APPV=42; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
+const APPV=43; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -1009,6 +1009,13 @@ const FI=[
  {k:'circ',l:'Circulation',t:'one',o:['Interrompue','1 sens','2 sens réduits','Libre']},{k:'signa',l:'Mise en place de signalisation',t:'one',o:['Oui','Non']},
  {k:'infofin',l:"Information de fin d'intervention",t:'multi',o:['Responsable','Autres']}];
 function FIx(){const X=pk('fi',{});return [...(X.champs||[]),...FI].map(f=>f.o&&X.options&&X.options[f.k]?{...f,o:[...new Set([...X.options[f.k],...f.o])]}:f)}
+
+function ficheSync(a){const F=(a.fiches||[]);let d0=null,f1=null;
+  F.forEach(f=>{const d=f.decl?new Date(f.decl).getTime():NaN;if(!isNaN(d)&&(d0==null||d<d0))d0=d});
+  const base=d0!=null?d0:a.debut;
+  F.forEach(f=>{const m=/^(\d{1,2}):(\d{2})/.exec(f.hfin||'');if(!m)return;const x=new Date(base);x.setHours(+m[1],+m[2],0,0);let e=x.getTime();if(e<base)e+=864e5;if(f1==null||e>f1)f1=e});
+  let ch=0;if(d0!=null&&d0!==a.debut){a.debut=d0;ch=1}if(f1!=null&&f1!==a.fin&&f1>a.debut){a.fin=f1;ch=1}
+  if(ch){save();toast('⏱️ Heures de la sortie alignées sur la fiche')}}
 function newFicheI(a){
   const ev=[...a.events].sort((x,y)=>x.t-y.t),e0=ev[0],h=new Date(a.debut).getHours();
   const rd=e0&&e0.lieu&&/R\s*D\s*\d+/i.exec(e0.lieu);
@@ -1019,7 +1026,7 @@ const ficheITxt=(a,f)=>['📝 FICHE D\'INTERVENTION','Sortie d\'astreinte du '+f
 function vFicheI(){
   const [aid,fid]=String(arg).split('|');const a=S.astreintes.find(x=>x.id===aid);if(!a)return go('astreinte');
   a.fiches=a.fiches||[];let f=a.fiches.find(x=>x.id===fid);if(!f){f=newFicheI(a);a.fiches.push(f);save();arg=aid+'|'+f.id}
-  const v=$('#view');
+  const v=$('#view');if(!v.__fs){v.__fs=1;v.addEventListener('change',()=>setTimeout(()=>{if(cur==='fichei'){const [x]=String(arg).split('|'),A=S.astreintes.find(y=>y.id===x);if(A)ficheSync(A)}},50))}
   v.innerHTML=`<button class="s" id="back">← Astreinte</button><h2>Fiche d'intervention</h2>
   <div class="mut">Sortie du ${fDH(a.debut)} · pré-remplie avec tes événements, à compléter. Tout est enregistré au fur et à mesure.</div>
   <div class="card" id="fform">${formHtml(FIx(),f)}</div>
