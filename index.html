@@ -64,7 +64,7 @@ textarea{min-height:90px}
 <script>
 (function(){
 const KEY='jdb_v1';
-const APPV=38; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
+const APPV=39; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -1338,7 +1338,10 @@ const CREA_LABO=[['voix','🗣️ Annonces vocales','En tournée guidée, l\'app
  ['position','📍 Envoyer ma position','Un bouton sur l\'accueil : ta position GPS et un lien Google Maps, prêts à envoyer par SMS ou WhatsApp'],
  ['pause','☕ Minuteur de pause','Un bouton sur l\'accueil : 20 minutes de pause, le téléphone vibre à la fin'],
  ['flocons','❄️ Neige sur l\'accueil','De la neige qui tombe doucement sur l\'écran d\'accueil'],
- ['phrase','💬 Phrase du jour','Une petite phrase différente chaque jour sur l\'accueil']];
+ ['phrase','💬 Phrase du jour','Une petite phrase différente chaque jour sur l\'accueil'],
+ ['horloge','🕰️ Grosse horloge','Une grande heure bien lisible en haut de l\'accueil'],
+ ['hiver','📅 Compteur de l\'hiver','Sur l\'accueil : jour N de la viabilité hivernale et nombre de jours avant la fin (27/11 → 15/03)'],
+ ['batterie','🔋 Batterie','Sur l\'accueil : le niveau de batterie du téléphone, avec une alerte si moins de 20 % (Android)']];
 const PHRASES=['La route est blanche, l\'équipe est là.','Un sel bien mis vaut mieux que deux glissades.','Café chaud, lame basse, prudence au max.','Personne ne voit le travail de nuit, sauf ceux qui rentrent chez eux en sécurité.','Gyro allumé, tête froide, cœur chaud.','Le verglas ne prévient pas, toi si.','Chaque passage compte.','Une pause, ça fait aussi partie du boulot.','Neige ou pas, on assure.','Mieux vaut un RAS qu\'un accident.'];
 function lampe(){const L=document.createElement('div');L.style.cssText='position:fixed;inset:0;background:#fff;z-index:90;display:flex;align-items:flex-end;justify-content:center;padding-bottom:40px;color:#999;font:600 15px system-ui';L.textContent='Touche pour éteindre';L.onclick=()=>{L.remove();try{wake&&wake.release()}catch(e){}};document.body.append(L);try{wakeOn()}catch(e){}}
 function envoyerPos(){if(!navigator.geolocation)return toast('GPS indisponible');toast('📍 Recherche de ta position…');navigator.geolocation.getCurrentPosition(async p=>{const la=p.coords.latitude.toFixed(5),lo=p.coords.longitude.toFixed(5),t='Ma position ('+fDH(Date.now())+', précision '+Math.round(p.coords.accuracy)+' m) : https://maps.google.com/?q='+la+','+lo;
@@ -1401,6 +1404,9 @@ function reposInfo(){const f=S.astreintes.filter(a=>a.fin).sort((a,b)=>b.fin-a.f
 function cafesJour(ds){return ((S.cafes||{})[ds])||0}
 function cafesSemaine(){const l=lundiDe(Date.now());let n=0;for(let i=0;i<7;i++){const d=new Date(l+i*864e5);n+=cafesJour(ymdOf(d))}return n}
 function creaHome(){let h=chronoHtml()+reboursHtml();
+  if(crea('horloge')){const d=new Date();h+=`<div id="chor" style="text-align:center;font:800 52px system-ui;letter-spacing:2px;margin:0 0 6px">${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</div>`}
+  if(crea('hiver')){const d=new Date(),y=d.getMonth()>=7?d.getFullYear():d.getFullYear()-1,a=new Date(y,10,27),f=new Date(y+1,2,15),J=864e5;let s;if(d<a)s='❄️ La VH commence dans '+Math.ceil((a-d)/J)+' jour(s)';else if(d<f)s='❄️ Jour '+(Math.floor((d-a)/J)+1)+' de la VH · plus que '+Math.ceil((f-d)/J)+' jour(s)';else s='🌱 VH terminée, bon printemps !';h+=`<div class="card" style="text-align:center;padding:8px;font-weight:700">${s}</div>`}
+  if(crea('batterie'))h+='<div id="cbat" class="mut" style="text-align:center;margin:0 0 8px"></div>';
   if(crea('phrase')){const n=Math.floor(Date.now()/864e5);h+=`<div class="mut" style="font-style:italic;text-align:center;margin:0 0 10px">« ${esc(PHRASES[n%PHRASES.length])} »</div>`}
   const B=[crea('lampe')?'<button class="s" id="clampe">🔦 Lampe</button>':'',crea('position')?'<button class="s" id="cpos">📍 Ma position</button>':'',crea('pause')?`<button class="s" id="cpause">☕ Pause 20 min</button>`:''].filter(Boolean);
   if(B.length)h+=`<div class="row" style="margin-bottom:10px">${B.join('')}</div>`;
@@ -1415,7 +1421,9 @@ function estIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigato
 function iosAide(){if(!estIOS()||navigator.standalone||matchMedia('(display-mode: standalone)').matches||S.iosVu)return '';
   return `<div class="card" style="border:2px solid #2a6fdb"><div class="row" style="justify-content:space-between;align-items:center"><strong>📱 Installer sur ton iPhone</strong><button class="s" id="iosx" aria-label="Masquer" style="flex:none;width:44px">✕</button></div>
   <ol style="margin:6px 0 0;padding-left:20px"><li>Touche <strong>Partager</strong> (carré avec flèche ↑) en bas de Safari</li><li>Choisis <strong>Sur l'écran d'accueil</strong></li><li>Touche <strong>Ajouter</strong>, puis ouvre l'appli par son icône</li></ol></div>`}
-function creaBind(){if($('#clampe'))$('#clampe').onclick=lampe;if($('#cpos'))$('#cpos').onclick=envoyerPos;if($('#cpause')){$('#cpause').onclick=pauseGo;if(S.pauseFin&&!pauseT){pauseTick();pauseT=setInterval(pauseTick,1000)}}flocons();if($('#cchrono')&&!chronoT){chronoTick();chronoT=setInterval(chronoTick,1000)}if($('#iosx'))$('#iosx').onclick=()=>{S.iosVu=1;save();render()};if($('#cstat'))$('#cstat').onclick=()=>go('stats');if($('#cbil'))$('#cbil').onclick=()=>go('bilan');
+function creaBind(){if($('#chor')){clearInterval(window.__horT);window.__horT=setInterval(()=>{const e=$('#chor');if(!e)return clearInterval(window.__horT);const d=new Date();e.textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},5000)}
+if($('#cbat')){if(navigator.getBattery)navigator.getBattery().then(b=>{const e=$('#cbat');if(!e)return;const p=Math.round(b.level*100);e.innerHTML=(p<20&&!b.charging?'<strong style="color:var(--bad)">🪫 Batterie faible : '+p+' %</strong>':'🔋 Batterie : '+p+' %'+(b.charging?' (en charge)':''))}).catch(()=>{});else $('#cbat').textContent='🔋 Batterie : non disponible sur cet appareil'}
+if($('#clampe'))$('#clampe').onclick=lampe;if($('#cpos'))$('#cpos').onclick=envoyerPos;if($('#cpause')){$('#cpause').onclick=pauseGo;if(S.pauseFin&&!pauseT){pauseTick();pauseT=setInterval(pauseTick,1000)}}flocons();if($('#cchrono')&&!chronoT){chronoTick();chronoT=setInterval(chronoTick,1000)}if($('#iosx'))$('#iosx').onclick=()=>{S.iosVu=1;save();render()};if($('#cstat'))$('#cstat').onclick=()=>go('stats');if($('#cbil'))$('#cbil').onclick=()=>go('bilan');
   if($('#cplus'))$('#cplus').onclick=()=>{S.cafes=S.cafes||{};S.cafes[today()]=cafesJour(today())+1;save();if(crea('retro'))sfx('ok');render()};
   if($('#cmoins'))$('#cmoins').onclick=()=>{S.cafes=S.cafes||{};S.cafes[today()]=Math.max(0,cafesJour(today())-1);save();render()}}
 
