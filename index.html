@@ -64,7 +64,7 @@ textarea{min-height:90px}
 <script>
 (function(){
 const KEY='jdb_v1';
-const APPV=40; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
+const APPV=41; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -1397,6 +1397,20 @@ html.nuitcab header,html.nuitcab nav{background:#080000!important}html.nuitcab i
 function moisDe(t){const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)}
 function lundiDe(d){d=new Date(d);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
 function nuitDe(a){const f=a.fin||Date.now();for(let t=a.debut;t<f;t+=15*60000){const h=new Date(t).getHours();if(h>=22||h<7)return true}return false}
+
+function horMin(s){const m=/^(\d{1,2})h(\d{0,2})$/.exec(s.trim());return m?(+m[1])*60+(+(m[2]||0)):null}
+function horDuree(txt){let tot=0;(txt||'').replace(/\(.*?\)/g,'').split(/[\/+]/).forEach(p=>{const r=/(\d{1,2}h\d{0,2})\s*[-–]\s*(\d{1,2}h\d{0,2})/.exec(p);if(r){let a=horMin(r[1]),b=horMin(r[2]);if(a!=null&&b!=null){if(b<=a)b+=1440;tot+=b-a}}});return tot}
+function hm(min){return Math.floor(min/60)+'h'+String(min%60).padStart(2,'0')}
+function horHtml(){const H=S.horaires||{},K=Object.keys(H).sort().reverse(),M={};K.forEach(k=>(M[k.slice(0,7)]=M[k.slice(0,7)]||[]).push(k));
+  const mois=Object.keys(M).map(m=>{const L=M[m],tot=L.reduce((s,k)=>s+horDuree(H[k]),0),d=new Date(m+'-01T12:00');
+    return `<details style="border-top:1px solid var(--line,#333);padding:6px 0"><summary><strong>${d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</strong> <span class="mut">· ${L.length} jour(s) · ${hm(tot)}</span></summary>${L.map(k=>{const x=new Date(k+'T12:00'),du=horDuree(H[k]);return `<div class="hor" data-k="${k}" style="padding:4px 0;cursor:pointer"><span class="mut">${x.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit'})}</span> ${esc(H[k])}${du?` <span class="mut">(${hm(du)})</span>`:''}</div>`}).join('')}</details>`}).join('');
+  return `<div class="card"><strong>📒 Mes horaires de travail</strong><div class="mut" style="margin:4px 0 6px">Ton carnet d'heures. Touche un jour pour le modifier. Les durées sont l'amplitude (début → fin).</div>${mois||'<p class="mut">Rien pour l\'instant.</p>'}
+  <div class="row" style="margin-top:8px"><button class="s" id="horadd">✏️ Ajouter un jour</button><button class="s" id="horimp">📥 Importer un fichier</button><input type="file" id="horfile" accept=".txt,.json" hidden></div></div>`}
+function horEdit(k){k=k||prompt('Date du jour (JJ/MM/AAAA) :',new Date().toLocaleDateString('fr-FR'));if(!k)return;if(/\//.test(k)){const p=k.split('/');if(p.length!==3)return toast('Date pas comprise');k=p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0')}
+  const v=prompt('Horaires du '+k.split('-').reverse().join('/')+' (ex : 7h30-17h, ou 4h-12h / 15h-17h, + une note entre parenthèses). Vide = effacer.',(S.horaires||{})[k]||'');if(v===null)return;S.horaires=S.horaires||{};if(v.trim())S.horaires[k]=v.trim();else delete S.horaires[k];save();render()}
+function horBind(){if(!$('#horadd'))return;$('#horadd').onclick=()=>horEdit();$('#horimp').onclick=()=>$('#horfile').click();
+  $('#horfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(x=>{let o;try{o=JSON.parse(x.slice(x.indexOf('{')))}catch(er){return toast('Fichier pas reconnu')}if(o.type!=='ricky-horaires'||!o.jours)return toast('Ce n\'est pas un fichier d\'horaires');S.horaires=Object.assign(S.horaires||{},o.jours);save();toast('📒 '+Object.keys(o.jours).length+' jour(s) ajoutés');render()})};
+  document.querySelectorAll('.hor').forEach(el=>el.onclick=()=>horEdit(el.dataset.k))}
 function statsSorties(from,to){const L=S.astreintes.filter(a=>a.debut>=from&&a.debut<to);const ms=L.reduce((s,a)=>s+((a.fin||Date.now())-a.debut),0);
   return{n:L.length,ms,nuits:L.filter(nuitDe).length,ev:L.reduce((s,a)=>s+a.events.length,0),longue:L.reduce((m,a)=>Math.max(m,(a.fin||Date.now())-a.debut),0)}}
 function kmDe(from,to){return S.passages.filter(p=>p.debut>=from&&p.debut<to).reduce((s,p)=>s+len(p.points),0)}
@@ -1432,7 +1446,7 @@ function vStats(){
   const v=$('#view'),now=new Date(),w0=lundiDe(now),w=statsSorties(w0,w0+7*864e5),r=reposInfo();
   const mois=[...Array(6)].map((_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-i,1),f=new Date(now.getFullYear(),now.getMonth()-i+1,1);return{l:d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),s:statsSorties(d.getTime(),f.getTime()),km:kmDe(d.getTime(),f.getTime())}});
   const pct=Math.min(100,w.ms/(48*3600e3)*100);
-  v.innerHTML=`<button class="s" id="sback">← Accueil</button><h2>Mes heures</h2>
+  v.innerHTML=`<button class="s" id="sback">← Accueil</button><h2>Mes heures</h2>${horHtml()}
   ${r?`<div class="card" style="border:2px solid var(--bad)"><strong style="color:var(--bad)">⏸ Repos récupérateur</strong><p style="margin:6px 0 0">Dernière intervention finie à <strong>${fH(r.fin)}</strong>${fD(r.fin)!==fD(Date.now())?' le '+fD(r.fin):''}. Avec 11 h de repos : <strong>pas de reprise avant ${fH(r.rep)}${fD(r.rep)!==fD(Date.now())?' le '+fD(r.rep):''}</strong>.</p><p class="mut" style="margin:4px 0 0">À vérifier selon les conditions des garanties minimales.</p></div>`:''}
   <div class="card"><strong>Cette semaine</strong> <span class="mut">(depuis lundi)</span>
   <div class="big" style="margin:6px 0">${dur(w.ms)}</div><div style="height:14px;border-radius:7px;background:var(--line);overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct>83?'var(--bad)':'var(--acc)'}"></div></div>
@@ -1440,7 +1454,7 @@ function vStats(){
   <div class="card"><strong>Par mois</strong>${mois.map(m=>`<div class="li"><div class="row"><span style="flex:2;text-transform:capitalize">${esc(m.l)}</span><span style="flex:1;text-align:right"><strong>${dur(m.s.ms)}</strong></span></div><div class="mut">${m.s.n} sortie(s) · ${m.s.nuits} nuit(s) · ${m.s.ev} événement(s) · ${km(m.km)} de tournées</div></div>`).join('')}</div>
   ${crea('cafe')?`<div class="card"><strong>☕ Cafés</strong><div class="mut" style="color:var(--ink)">${cafesJour(today())} aujourd'hui · ${cafesSemaine()} cette semaine · ${Object.values(S.cafes||{}).reduce((a,b)=>a+b,0)} au total</div></div>`:''}
   ${crea('bilan')?'<button id="sbil" style="width:100%">🏆 Mon bilan d\'hiver</button>':''}`;
-  $('#sback').onclick=()=>go('planning');if($('#sbil'))$('#sbil').onclick=()=>go('bilan');
+  $('#sback').onclick=()=>go('planning');horBind();if($('#sbil'))$('#sbil').onclick=()=>go('bilan');
 }
 
 /* bilan d'hiver */
