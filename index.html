@@ -48,7 +48,7 @@ textarea{min-height:90px}
 </style>
 </head>
 <body>
-<header><h1>RICKY</h1><span class="st" id="gpsSt">GPS : —</span></header>
+<header><h1>RICKY</h1><small id="hver" style="opacity:.75;font-size:11px;margin-left:6px;line-height:1.2"></small><span class="st" id="gpsSt">GPS : —</span></header>
 <main id="view"></main>
 <div id="ov"></div>
 <dialog id="dlg"></dialog>
@@ -64,7 +64,7 @@ textarea{min-height:90px}
 <script>
 (function(){
 const KEY='jdb_v1';
-const APPV=41; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
+const APPV=42; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -214,7 +214,7 @@ function bindMap(m,root){root.querySelectorAll('[data-z]').forEach(b=>b.onclick=
 let cur='circuits',arg=null;
 function go(v,a,h){if(!h&&!window.__pop){try{history.pushState({v,a:a??null},'')}catch(e){}}arretMedia();if(v!=='carnet')carLock();cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus',donner:'plus',qrenvoi:'plus',qrrecv:'plus',options:'plus',atelier:'plus',docs:'plus',stats:'planning',bilan:'planning',carnet:'brouillon'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();try{flocons()}catch(e){}scrollTo(0,0)}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
-function render(){const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos,donner:vDonner,qrenvoi:vQrEnvoi,qrrecv:vQrRecv,options:vOptions,docs:vDocs,atelier:vAtelier,stats:vStats,bilan:vBilan,carnet:vCarnet}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
+function render(){try{$('#hver').textContent='v'+APPV+(P&&P.ver?' · équipe v'+P.ver+(P.majH?' du '+P.majH:''):'')}catch(e){}const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos,donner:vDonner,qrenvoi:vQrEnvoi,qrrecv:vQrRecv,options:vOptions,docs:vDocs,atelier:vAtelier,stats:vStats,bilan:vBilan,carnet:vCarnet}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
 
 /* ---------- CIRCUITS ---------- */
 function vCircuits(){
@@ -649,7 +649,7 @@ function vPlus(){
   const v=$('#view');const it=(id,ic,t,d)=>`<button id="${id}" style="width:100%;text-align:left;display:flex;gap:12px;align-items:center;margin-bottom:8px;background:var(--card);border:1px solid var(--line)"><span style="font-size:24px;width:32px;text-align:center">${ic}</span><span style="flex:1"><strong>${t}</strong><br><span class="mut" style="font-weight:400">${d}</span></span><span>›</span></button>`;
   v.innerHTML=`<h2>Plus</h2>
   <div class="card" style="display:flex;gap:14px;align-items:center;cursor:pointer" id="xprof">${avatarSVG({...S.prof.av,__crea:crea('badge')},56)}<div style="flex:1"><strong style="font-size:18px">${esc(moiNom()||'Mon profil')}</strong><div class="mut">${esc(S.prof.centre||'Touche pour compléter ton profil')}</div></div><span>›</span></div>
-  ${pk('memos',[]).length?it('xmem','📌','Mémos de l\'équipe',pk('memos',[]).length+' consigne(s) : '+esc(pk('memos',[]).slice(0,3).map(m=>m.titre).join(', '))):''}
+  ${it('xheu','📊','Mes heures','Mes horaires de travail et mes heures d\'astreinte')}${pk('memos',[]).length?it('xmem','📌','Mémos de l\'équipe',pk('memos',[]).length+' consigne(s) : '+esc(pk('memos',[]).slice(0,3).map(m=>m.titre).join(', '))):''}
   ${pk('docs',[]).length?it('xdoc','📚','Documents',pk('docs',[]).length+' document(s) : '+esc([...new Set(pk('docs',[]).map(d=>d.cat))].join(', '))):''}
   ${it('xdon','🤝','Donner l\'équipe à un collègue','Planning, numéros, tournées : par fichier ou code QR')}
   ${it('xrec','📷','Recevoir d\'un collègue','Scanner ses codes QR')}
@@ -666,7 +666,7 @@ function vPlus(){
   ${creaOk()?it('xatel','⭐','Atelier créateur',S.createur.pause?'En pause : l\'appli est comme chez les collègues':'Tes options, le labo d\'idées à tester, les modules'):''}
   ${it('xopt','⚙','Options','Couleurs, thème, taille du texte, tout remettre à zéro')}
   <p class="mut" style="text-align:center;margin-top:16px">RICKY · version ${APPV}${P&&P.ver?' · fichier d\'équipe v'+P.ver:''}<br>Tes données restent dans ce téléphone : pas de compte, pas de serveur.</p>`;
-  $('#xprof').onclick=profilDialog;$('#xpat').onclick=()=>go('patrouilles');$('#xequ').onclick=()=>go('equipe');$('#xopt').onclick=()=>go('options');if($('#xdoc'))$('#xdoc').onclick=()=>go('docs');if($('#xatel'))$('#xatel').onclick=()=>go('atelier');$('#xdon').onclick=()=>go('donner');$('#xrec').onclick=()=>go('qrrecv');$('#xfeu').onclick=()=>go('feuille');if($('#xmem'))$('#xmem').onclick=()=>go('memos');$('#xcrd').onclick=()=>go('crd');$('#xann').onclick=annuaire;$('#xexp').onclick=()=>go('export');
+  $('#xprof').onclick=profilDialog;if($('#xheu'))$('#xheu').onclick=()=>go('stats');$('#xpat').onclick=()=>go('patrouilles');$('#xequ').onclick=()=>go('equipe');$('#xopt').onclick=()=>go('options');if($('#xdoc'))$('#xdoc').onclick=()=>go('docs');if($('#xatel'))$('#xatel').onclick=()=>go('atelier');$('#xdon').onclick=()=>go('donner');$('#xrec').onclick=()=>go('qrrecv');$('#xfeu').onclick=()=>go('feuille');if($('#xmem'))$('#xmem').onclick=()=>go('memos');$('#xcrd').onclick=()=>go('crd');$('#xann').onclick=annuaire;$('#xexp').onclick=()=>go('export');
   $('#xpack').onclick=()=>{const d=$('#dlg');d.innerHTML=`<h3 style="margin-top:0">Mon pack d'équipe</h3><p class="mut">Un pack est un fichier privé (.txt) qui ajoute à l'appli ce qui est propre à ton équipe : cartes des tournées, modèles de fiches de patrouille, règles d'astreinte, options de la fiche d'intervention. Il se partage entre collègues (WhatsApp) et ne va jamais sur internet.</p>${P?`<p><strong>Installé :</strong> ${esc(P.titre||'')} ${P.maj?'· '+esc(P.maj):''}</p>`:'<p>Aucun pack installé.</p>'}<div class="row"><button class="p" id="pki">Importer un pack</button>${P?'<button class="bad" id="pkx">Retirer</button>':''}<button id="pkf">Fermer</button></div>`;d.showModal();$('#pkf').onclick=()=>d.close();$('#pki').onclick=()=>{d.close();$('#xpf').click()};if($('#pkx'))$('#pkx').onclick=()=>{if(confirm('Retirer le pack de ce téléphone ?')){P=null;packSave();d.close();render()}}};
   $('#xpf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAnyFile(f)};$('#xtuto').onclick=()=>go('tuto');
 }
