@@ -64,7 +64,7 @@ textarea{min-height:90px}
 <script>
 (function(){
 const KEY='jdb_v1';
-const APPV=45; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
+const APPV=46; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -1417,7 +1417,7 @@ function horHtml(){const H=S.horaires||{},K=Object.keys(H).sort().reverse(),M={}
 function horEdit(k){k=k||prompt('Date du jour (JJ/MM/AAAA) :',new Date().toLocaleDateString('fr-FR'));if(!k)return;if(/\//.test(k)){const p=k.split('/');if(p.length!==3)return toast('Date pas comprise');k=p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0')}
   const v=prompt('Horaires du '+k.split('-').reverse().join('/')+' (ex : 7h30-17h, ou 4h-12h / 15h-17h, + une note entre parenthèses). Vide = effacer.',(S.horaires||{})[k]||'');if(v===null)return;S.horaires=S.horaires||{};if(v.trim())S.horaires[k]=v.trim();else delete S.horaires[k];save();render()}
 function horBind(){if(!$('#horadd'))return;$('#horbk').onclick=()=>{sauvegarder();setTimeout(render,800)};$('#horadd').onclick=()=>horEdit();$('#horimp').onclick=()=>$('#horfile').click();
-  $('#horfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(x=>{let o;try{o=JSON.parse(x.slice(x.indexOf('{')))}catch(er){return toast('Fichier pas reconnu')}if(o.type!=='ricky-horaires'||!o.jours)return toast('Ce n\'est pas un fichier d\'horaires');S.horaires=Object.assign(S.horaires||{},o.jours);save();toast('📒 '+Object.keys(o.jours).length+' jour(s) ajoutés');render()})};
+  $('#horfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(x=>{let o;try{o=JSON.parse(x.slice(x.indexOf('{')))}catch(er){return toast('Fichier pas reconnu')}if(o.type!=='ricky-horaires'||!(o.jours||o.astreintes))return toast('Ce n\'est pas un fichier d\'horaires');let m=[];if(o.jours){S.horaires=Object.assign(S.horaires||{},o.jours);m.push(Object.keys(o.jours).length+' jour(s)')}if(Array.isArray(o.astreintes)){let n=0;o.astreintes.forEach(x=>{if(x&&x.id&&x.debut&&!S.astreintes.some(y=>y.id===x.id)){S.astreintes.push({fin:null,motif:'',events:[],...x});n++}});S.astreintes.sort((p,q)=>p.debut-q.debut);m.push(n+' sortie(s) d\'astreinte')}save();toast('📒 Ajouté : '+m.join(', '));render()})};
   document.querySelectorAll('.hor').forEach(el=>el.onclick=()=>horEdit(el.dataset.k))}
 function statsSorties(from,to){const L=S.astreintes.filter(a=>a.debut>=from&&a.debut<to);const ms=L.reduce((s,a)=>s+((a.fin||Date.now())-a.debut),0);
   return{n:L.length,ms,nuits:L.filter(nuitDe).length,ev:L.reduce((s,a)=>s+a.events.length,0),longue:L.reduce((m,a)=>Math.max(m,(a.fin||Date.now())-a.debut),0)}}
