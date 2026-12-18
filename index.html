@@ -64,7 +64,7 @@ textarea{min-height:90px}
 <script>
 (function(){
 const KEY='jdb_v1';
-const APPV=39; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
+const APPV=40; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -570,7 +570,7 @@ function rosterJour(ds){
   const lab=t=>{t=t.replace(/^Astreinte\s*(—\s*)?/,'').replace(/^\(agent d'astreinte\)$/,'Agent d\'astreinte');return t||'Agent d\'astreinte'};
   (S.equipe||[]).filter(t=>t.date===ds&&/^Astreinte/.test(t.type)&&!HORAIRE.test(t.type)).forEach(t=>add(mine(t.infos[0]||'')?'mine':'autres',lab(t.type),t.qui));
   (S.planning||[]).filter(p=>p.date===ds&&p.src).forEach(p=>(p.infos||[]).forEach(l=>{const m=/^RI : (.+)$/.exec(l);if(m)add('mine','RI',m[1])}));
-  if(S.crd){const A=S.crd.astreinte||{},row=S.crd.jours[ds]||{};S.crd.personnes.forEach(p=>{const c=crdAst(row[p.nom]);if(c&&A[c]&&(!astWEseul(c)||weOuFerie(ds)))add('mine',A[c],p.complet)});const ri=crdRI(ds);if(ri)add('mine','RI',ri)}
+  if(S.crd){const A=S.crd.astreinte||{},row=S.crd.jours[ds]||{};const xAg=[...Object.keys(G.mine),...Object.keys(G.autres)].some(r=>/^Agent\s*\d/i.test(r));S.crd.personnes.forEach(p=>{const c=crdAst(row[p.nom]);if(c&&A[c]&&!(xAg&&/^Agent d/i.test(A[c]))&&(!astWEseul(c)||weOuFerie(ds)))add('mine',A[c],p.complet)});const ri=crdRI(ds);if(ri)add('mine','RI',ri)}
   const ord=pk('roles',{}).ordre||['Agent d\'astreinte','RI'];
   const so=R=>{let E=Object.entries(R).sort((a,b)=>(ord.indexOf(a[0])+99)%99-(ord.indexOf(b[0])+99)%99).map(([r,ns])=>[r,[...ns]]);
     const cle=ns=>ns.map(nrm).sort().join('|'),mot=r=>nrm(r).split(/[ (]/)[0];
