@@ -48,7 +48,7 @@ textarea{min-height:90px}
 </style>
 </head>
 <body>
-<header><h1>RICKY</h1><small id="hver" style="opacity:.75;font-size:11px;margin-left:6px;line-height:1.2"></small><span class="st" id="gpsSt">GPS : —</span></header>
+<header><img id="havat" src="crea-tete.webp" alt="" style="display:none;width:34px;height:34px;border-radius:50%;margin-right:8px;border:2px solid var(--acc,#d69e00);object-fit:cover;vertical-align:middle"><h1>RICKY</h1><small id="hver" style="opacity:.75;font-size:11px;margin-left:6px;line-height:1.2"></small><span class="st" id="gpsSt">GPS : —</span></header>
 <main id="view"></main>
 <div id="ov"></div>
 <dialog id="dlg"></dialog>
@@ -64,7 +64,7 @@ textarea{min-height:90px}
 <script>
 (function(){
 const KEY='jdb_v1';
-const APPV=47; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
+const APPV=48; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -214,7 +214,7 @@ function bindMap(m,root){root.querySelectorAll('[data-z]').forEach(b=>b.onclick=
 let cur='circuits',arg=null;
 function go(v,a,h){if(!h&&!window.__pop){try{history.pushState({v,a:a??null},'')}catch(e){}}arretMedia();if(v!=='carnet')carLock();cur=v;arg=a??null;const tab={crd:'plus',circuit:'circuits',patrouilles:'plus',fichep:'plus',fichei:'astreinte',export:'plus',tuto:'plus',equipe:'planning',matin:'planning',feuille:'planning',memos:'plus',donner:'plus',qrenvoi:'plus',qrrecv:'plus',options:'plus',atelier:'plus',docs:'plus',stats:'planning',bilan:'planning',carnet:'brouillon'}[v]||v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));render();try{flocons()}catch(e){}scrollTo(0,0)}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
-function render(){try{$('#hver').textContent='v'+APPV+(P&&P.ver?' · équipe v'+P.ver+(P.majH?' du '+P.majH:''):'')}catch(e){}const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos,donner:vDonner,qrenvoi:vQrEnvoi,qrrecv:vQrRecv,options:vOptions,docs:vDocs,atelier:vAtelier,stats:vStats,bilan:vBilan,carnet:vCarnet}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
+function render(){try{$('#havat').style.display=(crea()&&!S.createur.pause)?'inline-block':'none';$('#hver').textContent='v'+APPV+(P&&P.ver?' · équipe v'+P.ver+(P.majH?' du '+P.majH:''):'')}catch(e){}const f={circuits:vCircuits,circuit:vCircuit,astreinte:vAstreinte,planning:vPlanning,export:vExport,equipe:vEquipe,tuto:vTuto,patrouilles:vPatrouilles,fichep:vFicheP,fichei:vFicheI,crd:vCRD,plus:vPlus,brouillon:vBrouillon,matin:vMatin,feuille:vFeuille,memos:vMemos,donner:vDonner,qrenvoi:vQrEnvoi,qrrecv:vQrRecv,options:vOptions,docs:vDocs,atelier:vAtelier,stats:vStats,bilan:vBilan,carnet:vCarnet}[cur];try{f()}catch(e){console.error(e);$('#view').innerHTML=`<div class="card"><strong>Oups, cet écran a planté.</strong><p class="mut">${esc(e&&e.message||e)}</p><p class="mut">Tes données ne sont pas perdues. Fais une capture d'écran de ce message pour le signaler.</p><div class="row"><button class="p" id="errre">Recharger</button><button id="errci">Retour au planning</button></div></div>`;$('#errre').onclick=()=>location.reload();$('#errci').onclick=()=>{cur='planning';try{vPlanning()}catch(x){}}}}
 
 /* ---------- CIRCUITS ---------- */
 function vCircuits(){
@@ -647,7 +647,7 @@ function vPlanning(){
 }
 function vPlus(){
   const v=$('#view');const it=(id,ic,t,d)=>`<button id="${id}" style="width:100%;text-align:left;display:flex;gap:12px;align-items:center;margin-bottom:8px;background:var(--card);border:1px solid var(--line)"><span style="font-size:24px;width:32px;text-align:center">${ic}</span><span style="flex:1"><strong>${t}</strong><br><span class="mut" style="font-weight:400">${d}</span></span><span>›</span></button>`;
-  v.innerHTML=`<button class="p" id="xheu" style="width:100%;font-size:19px;font-weight:800;padding:16px;margin:4px 0 12px;border-radius:14px">📊 Mes heures</button><h2>Plus</h2>
+  v.innerHTML=`${crea()&&!S.createur.pause?`<div class="card" style="display:flex;align-items:center;gap:14px;border-left:4px solid var(--acc,#d69e00)"><img src="crea-avatar.webp" alt="Profil créateur" style="width:90px;height:120px;object-fit:cover;border-radius:12px;background:#f3ead8"><div><div style="font-size:20px;font-weight:800">Mode créateur</div><div class="mut">Le patron de RICKY 👍</div></div></div>`:''}<button class="p" id="xheu" style="width:100%;font-size:19px;font-weight:800;padding:16px;margin:4px 0 12px;border-radius:14px">📊 Mes heures</button><h2>Plus</h2>
   <div class="card" style="display:flex;gap:14px;align-items:center;cursor:pointer" id="xprof">${avatarSVG({...S.prof.av,__crea:crea('badge')},56)}<div style="flex:1"><strong style="font-size:18px">${esc(moiNom()||'Mon profil')}</strong><div class="mut">${esc(S.prof.centre||'Touche pour compléter ton profil')}</div></div><span>›</span></div>
   ${pk('memos',[]).length?it('xmem','📌','Mémos de l\'équipe',pk('memos',[]).length+' consigne(s) : '+esc(pk('memos',[]).slice(0,3).map(m=>m.titre).join(', '))):''}
   ${pk('docs',[]).length?it('xdoc','📚','Documents',pk('docs',[]).length+' document(s) : '+esc([...new Set(pk('docs',[]).map(d=>d.cat))].join(', '))):''}
@@ -1843,7 +1843,7 @@ if(rec===null){const open=S.passages.find(p=>!p.fin);if(open){ // reprise après
 })();
 if(!S.tutoVu&&!location.search){S.tutoVu=1;S.v3vu=1;save();go('tuto')}
 else if(S.tutoVu&&!S.v3vu&&!location.search){S.v3vu=1;save();setTimeout(()=>pilou(),700)}
-else if(S.tutoVu&&!S.avertVu&&!location.search){setTimeout(()=>{const d=$('#dlg');d.innerHTML=`<div><strong>ℹ️ À savoir</strong><ul style="margin:6px 0 0;padding-left:18px"><li>RICKY est un <strong>outil en plus</strong>, pour t\'aider au quotidien.</li><li>Il <strong>ne remplace en aucun cas le planning officiel</strong> ni les consignes de la hiérarchie : en cas de doute, c\'est toujours le planning officiel et le chef qui font foi.</li><li>Les infos du personnel (noms, numéros, plannings, documents) sont <strong>confidentielles</strong> : ne les partage qu\'entre collègues de l\'équipe, jamais sur internet ni avec des personnes extérieures.</li><li>Les heures notées ici sont un mémo perso : le décompte officiel reste dans le logiciel de gestion du temps.</li></ul></div><div class="row" style="margin-top:12px"><button class="p" id="avok" style="width:100%">J\'ai compris</button></div>`;d.showModal();$('#avok').onclick=()=>{S.avertVu=1;save();d.close()}},600)}
+else if(S.tutoVu&&!S.avertNon&&!location.search){setTimeout(()=>{const d=$('#dlg');d.innerHTML=`<div><strong>ℹ️ À savoir</strong><ul style="margin:6px 0 0;padding-left:18px"><li>RICKY est un <strong>outil en plus</strong>, pour t\'aider au quotidien.</li><li>Il <strong>ne remplace en aucun cas le planning officiel</strong> ni les consignes de la hiérarchie : en cas de doute, c\'est toujours le planning officiel et le chef qui font foi.</li><li>Les infos du personnel (noms, numéros, plannings, documents) sont <strong>confidentielles</strong> : ne les partage qu\'entre collègues de l\'équipe, jamais sur internet ni avec des personnes extérieures.</li><li>Les heures notées ici sont un mémo perso : le décompte officiel reste dans le logiciel de gestion du temps.</li></ul></div><label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px"><input type="checkbox" id="avno" style="width:22px;height:22px"> Ne plus afficher ce message</label><div class="row" style="margin-top:12px"><button class="p" id="avok" style="width:100%">J\'ai compris</button></div>`;d.showModal();$('#avok').onclick=()=>{if($('#avno').checked){S.avertNon=1;save()}d.close()}},600)}
 checkShared();window.addEventListener('hashchange',()=>{if(location.hash==='#import')checkShared()});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});
   // auto-réparation : redemande la mise en mémoire des fichiers manquants
