@@ -64,7 +64,7 @@ textarea{min-height:90px}
 <script>
 (function(){
 const KEY='jdb_v1';
-const APPV=46; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
+const APPV=47; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -665,6 +665,7 @@ function vPlus(){
   ${it('xtuto','?','Tuto','Comment utiliser l\'appli, pas à pas')}
   ${creaOk()?it('xatel','⭐','Atelier créateur',S.createur.pause?'En pause : l\'appli est comme chez les collègues':'Tes options, le labo d\'idées à tester, les modules'):''}
   ${it('xopt','⚙','Options','Couleurs, thème, taille du texte, tout remettre à zéro')}
+  <div class="card" style="border-left:4px solid var(--acc,#d69e00)"><strong>ℹ️ À savoir</strong><ul style="margin:6px 0 0;padding-left:18px"><li>RICKY est un <strong>outil en plus</strong>, pour t\'aider au quotidien.</li><li>Il <strong>ne remplace en aucun cas le planning officiel</strong> ni les consignes de la hiérarchie : en cas de doute, c\'est toujours le planning officiel et le chef qui font foi.</li><li>Les infos du personnel (noms, numéros, plannings, documents) sont <strong>confidentielles</strong> : ne les partage qu\'entre collègues de l\'équipe, jamais sur internet ni avec des personnes extérieures.</li><li>Les heures notées ici sont un mémo perso : le décompte officiel reste dans le logiciel de gestion du temps.</li></ul></div>
   <p class="mut" style="text-align:center;margin-top:16px">RICKY · version ${APPV}${P&&P.ver?' · fichier d\'équipe v'+P.ver:''}<br>Tes données restent dans ce téléphone : pas de compte, pas de serveur.</p>`;
   $('#xprof').onclick=profilDialog;if($('#xheu'))$('#xheu').onclick=()=>go('stats');$('#xpat').onclick=()=>go('patrouilles');$('#xequ').onclick=()=>go('equipe');$('#xopt').onclick=()=>go('options');if($('#xdoc'))$('#xdoc').onclick=()=>go('docs');if($('#xatel'))$('#xatel').onclick=()=>go('atelier');$('#xdon').onclick=()=>go('donner');$('#xrec').onclick=()=>go('qrrecv');$('#xfeu').onclick=()=>go('feuille');if($('#xmem'))$('#xmem').onclick=()=>go('memos');$('#xcrd').onclick=()=>go('crd');$('#xann').onclick=annuaire;$('#xexp').onclick=()=>go('export');
   $('#xpack').onclick=()=>{const d=$('#dlg');d.innerHTML=`<h3 style="margin-top:0">Mon pack d'équipe</h3><p class="mut">Un pack est un fichier privé (.txt) qui ajoute à l'appli ce qui est propre à ton équipe : cartes des tournées, modèles de fiches de patrouille, règles d'astreinte, options de la fiche d'intervention. Il se partage entre collègues (WhatsApp) et ne va jamais sur internet.</p>${P?`<p><strong>Installé :</strong> ${esc(P.titre||'')} ${P.maj?'· '+esc(P.maj):''}</p>`:'<p>Aucun pack installé.</p>'}<div class="row"><button class="p" id="pki">Importer un pack</button>${P?'<button class="bad" id="pkx">Retirer</button>':''}<button id="pkf">Fermer</button></div>`;d.showModal();$('#pkf').onclick=()=>d.close();$('#pki').onclick=()=>{d.close();$('#xpf').click()};if($('#pkx'))$('#pkx').onclick=()=>{if(confirm('Retirer le pack de ce téléphone ?')){P=null;packSave();d.close();render()}}};
@@ -1842,6 +1843,7 @@ if(rec===null){const open=S.passages.find(p=>!p.fin);if(open){ // reprise après
 })();
 if(!S.tutoVu&&!location.search){S.tutoVu=1;S.v3vu=1;save();go('tuto')}
 else if(S.tutoVu&&!S.v3vu&&!location.search){S.v3vu=1;save();setTimeout(()=>pilou(),700)}
+else if(S.tutoVu&&!S.avertVu&&!location.search){setTimeout(()=>{const d=$('#dlg');d.innerHTML=`<div><strong>ℹ️ À savoir</strong><ul style="margin:6px 0 0;padding-left:18px"><li>RICKY est un <strong>outil en plus</strong>, pour t\'aider au quotidien.</li><li>Il <strong>ne remplace en aucun cas le planning officiel</strong> ni les consignes de la hiérarchie : en cas de doute, c\'est toujours le planning officiel et le chef qui font foi.</li><li>Les infos du personnel (noms, numéros, plannings, documents) sont <strong>confidentielles</strong> : ne les partage qu\'entre collègues de l\'équipe, jamais sur internet ni avec des personnes extérieures.</li><li>Les heures notées ici sont un mémo perso : le décompte officiel reste dans le logiciel de gestion du temps.</li></ul></div><div class="row" style="margin-top:12px"><button class="p" id="avok" style="width:100%">J\'ai compris</button></div>`;d.showModal();$('#avok').onclick=()=>{S.avertVu=1;save();d.close()}},600)}
 checkShared();window.addEventListener('hashchange',()=>{if(location.hash==='#import')checkShared()});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});
   // auto-réparation : redemande la mise en mémoire des fichiers manquants
