@@ -64,7 +64,7 @@ textarea{min-height:90px}
 <script>
 (function(){
 const KEY='jdb_v1';
-const APPV=48; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
+const APPV=49; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -556,7 +556,7 @@ function vehDe(ds,nom){const W=nrm(nom).split(/[ .\-]+/).filter(w=>w.length>2);
 /* qui est en renfort ce jour-là (planning d'équipe), avec son véhicule */
 function renfortHtml(ds){if(!S.crd)return '';const row=S.crd.jours[ds]||{};
   const L=S.crd.personnes.filter(p=>row[p.nom]&&/renfort/i.test(crdLabel(row[p.nom])));if(!L.length)return '';L.sort((a,b)=>(S.moi&&nrm(b.nom)===nrm(S.moi))-(S.moi&&nrm(a.nom)===nrm(S.moi)));
-  return `<div style="margin-top:2px">${L.map(p=>{const v=vehTxt(vehDe(ds,p.complet)),me=S.moi&&nrm(p.nom)===nrm(S.moi);return `<div><span${me?' style="color:var(--acc);font-weight:700"':' style="font-weight:600"'}>${esc(p.complet)}</span>${v?` <span style="display:inline-block;padding:0 7px;border-radius:7px;background:var(--line);font-weight:700">🚛 ${esc(v)}</span>`:' <span class="mut">véhicule non précisé</span>'}</div>`}).join('')}</div>`}
+  return `<div style="margin-top:2px">${L.map(p=>{const v=vehTxt(vehDe(ds,p.complet)),me=S.moi&&nrm(p.nom)===nrm(S.moi);return `<div><span${me?' style="color:var(--acc);font-weight:700"':' style="font-weight:600"'}>${esc(p.complet)}</span>${v?` <span style="display:inline-block;padding:0 7px;border-radius:7px;background:var(--line);font-weight:700">🚛 ${esc(v)}</span>`:' <span class="mut">véhicule non précisé</span>'}${(()=>{const tl=p.tel||telOf(p.complet);return tl?` <a href="tel:${esc(String(tl).replace(/\s/g,''))}" style="white-space:nowrap;font-weight:600">${esc(tl)}</a>`:''})()}</div>`}).join('')}</div>`}
 /* tranches horaires de l'Excel (ex. « 12h-24h ») : pas un rôle d'astreinte, on ne les affiche plus */
 const HORAIRE=/\b\d{1,2}\s*h\s*-\s*\d{1,2}\s*h\b/i;
 /* une seule carte d'astreinte par jour : on garde la source la plus détaillée (mobilisables > hebdo > planning d'équipe) ; les saisies à la main restent toujours */
