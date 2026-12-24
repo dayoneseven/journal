@@ -64,7 +64,7 @@ textarea{min-height:90px}
 <script>
 (function(){
 const KEY='jdb_v1';
-const APPV=49; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
+const APPV=50; /* numéro de version de l'appli : à augmenter avec le cache de sw.js */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -554,6 +554,7 @@ function vehDe(ds,nom){const W=nrm(nom).split(/[ .\-]+/).filter(w=>w.length>2);
   const t=[...(S.equipe||[]),...(S.planning||[]).map(p=>({...p,qui:moiNom()||S.moi}))].find(e=>e.date===ds&&e.qui&&(e.infos||[]).some(i=>/^Véhicule : /.test(i))&&nrm(e.qui).split(/[ .\-]+/).some(w=>W.includes(w)));
   const v=t&&(t.infos.find(i=>/^Véhicule : /.test(i))||'').replace('Véhicule : ','');return v||''}
 /* qui est en renfort ce jour-là (planning d'équipe), avec son véhicule */
+function moiRenfort(ds){if(!S.crd||!S.moi)return false;const row=S.crd.jours[ds]||{},me=S.crd.personnes.find(p=>nrm(p.nom)===nrm(S.moi));return !!(me&&row[me.nom]&&/renfort/i.test(crdLabel(row[me.nom])))}
 function renfortHtml(ds){if(!S.crd)return '';const row=S.crd.jours[ds]||{};
   const L=S.crd.personnes.filter(p=>row[p.nom]&&/renfort/i.test(crdLabel(row[p.nom])));if(!L.length)return '';L.sort((a,b)=>(S.moi&&nrm(b.nom)===nrm(S.moi))-(S.moi&&nrm(a.nom)===nrm(S.moi)));
   return `<div style="margin-top:2px">${L.map(p=>{const v=vehTxt(vehDe(ds,p.complet)),me=S.moi&&nrm(p.nom)===nrm(S.moi);return `<div><span${me?' style="color:var(--acc);font-weight:700"':' style="font-weight:600"'}>${esc(p.complet)}</span>${v?` <span style="display:inline-block;padding:0 7px;border-radius:7px;background:var(--line);font-weight:700">🚛 ${esc(v)}</span>`:' <span class="mut">véhicule non précisé</span>'}${(()=>{const tl=p.tel||telOf(p.complet);return tl?` <a href="tel:${esc(String(tl).replace(/\s/g,''))}" style="white-space:nowrap;font-weight:600">${esc(tl)}</a>`:''})()}</div>`}).join('')}</div>`}
@@ -598,7 +599,7 @@ function vPlanning(){
   const auj=all.filter(enCours),fut=all.filter(p=>p.date>td),past=all.filter(p=>(p.date2||p.date)<td).reverse();
   const group=list=>{const by={};list.forEach(p=>(by[p.date]=by[p.date]||[]).push(p));return Object.entries(by)};
   const ent=p=>`<div class="li"><div class="row"><div style="flex:1"><strong style="font-size:17px">${esc(p.type)}</strong>${p.date2&&p.date2!==p.date?' <span class="mut">jusqu\'au '+fD(p.date2+'T12:00')+'</span>':''} ${p.hd||p.hf?'<span class="mut">'+esc(p.hd||'')+'–'+esc(p.hf||'')+'</span>':''}
-    ${astInfo(p.date,p.type,p.code).map(i=>`<div style="color:var(--acc);font-weight:600;font-size:14px">${esc(i)}</div>`).join('')}${infosUtiles(p).map(i=>`<div class="mut" style="color:var(--ink);opacity:.85">${infoHtml(i)}</div>`).join('')}${/renfort/i.test(p.type||'')?renfortHtml(p.date):''}${p.note?'<div class="mut">'+esc(p.note)+'</div>':''}</div><button class="s" data-pe="${p.id}">Modifier</button></div></div>`;
+    ${astInfo(p.date,p.type,p.code).map(i=>`<div style="color:var(--acc);font-weight:600;font-size:14px">${esc(i)}</div>`).join('')}${infosUtiles(p).map(i=>`<div class="mut" style="color:var(--ink);opacity:.85">${infoHtml(i)}</div>`).join('')}${/renfort/i.test(p.type||'')?renfortHtml(p.date):(/mobilisable/i.test(p.type||'')&&!moiRenfort(p.date)&&renfortHtml(p.date)?'<div style="margin-top:6px;font-weight:700">Agents en renfort :</div>'+renfortHtml(p.date):'')}${p.note?'<div class="mut">'+esc(p.note)+'</div>':''}</div><button class="s" data-pe="${p.id}">Modifier</button></div></div>`;
   const day=([d,l])=>{const dt=new Date(d+'T12:00');return `<div class="card"><div style="font-size:17px;font-weight:700">${JRS[dt.getDay()]} ${fD(dt)}${ferie(d)?' · <span style="color:var(--acc)">'+esc(ferie(d))+'</span>':''}</div>${l.length?'':`<div class="mut" style="margin-top:4px">${d>hebAu&&dt.getDay()%6?'Tâches pas encore connues : le planning de la semaine arrive le vendredi':'Rien de particulier dans le planning'+(S.crd?' (case vide)':'')}</div>`}${l.map(ent).join('')}${l.length&&d>hebAu&&dt.getDay()%6&&!l.some(p=>p.src&&p.src!=='crd')?'<div class="mut" style="font-size:13px">Tâches du jour : planning de la semaine pas encore reçu (vendredi)</div>':''}${rosterHtml(d)}</div>`};
   const act=S.astreintes.find(a=>!a.fin);
   const h=now.getHours(),salut=h<5||h>=18?'Bonsoir':'Bonjour';
